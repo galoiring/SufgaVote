@@ -396,7 +396,7 @@ const VotingDashboard = () => {
       </header>
 
       {/* Main Content */}
-      <div className="mx-auto w-full max-w-[480px] px-4 pb-20">
+      <div className="mx-auto w-full max-w-[480px] px-3 pb-20">
         {!votingOpen && (
           <div className="mt-4 p-3 rounded-xl bg-blue-500/10 border border-blue-300/20 text-center text-sm text-blue-200">
             Voting is currently closed
@@ -404,7 +404,7 @@ const VotingDashboard = () => {
         )}
 
         {/* VOTING SECTION */}
-        <div className="mt-4 space-y-3 relative overflow-hidden">
+        <div className="mt-4 space-y-3 relative">
             {/* Ranking list */}
             <div
               key={category}
@@ -451,13 +451,12 @@ const VotingDashboard = () => {
                               {...provided.draggableProps}
                               style={{
                                 ...provided.draggableProps.style,
-                                touchAction: 'none',
                                 animationDelay: `${index * 50}ms`,
                               }}
                               className={`flex items-center gap-2.5 rounded-xl p-2.5 transition-all duration-200 animate-ranking-item ${
                                 snapshot.isDragging
                                   ? 'backdrop-blur-md bg-white/30 border-2 border-white/50 text-white shadow-2xl scale-105 rotate-2 cursor-grabbing z-50'
-                                  : 'backdrop-blur-md bg-white/10 border border-white/20 text-white shadow-md hover:shadow-lg hover:bg-white/15 cursor-grab active:cursor-grabbing'
+                                  : 'backdrop-blur-md bg-white/10 border border-white/20 text-white shadow-md hover:shadow-lg hover:bg-white/15'
                               }`}
                             >
                               <div className={`rounded-lg px-2 py-1 text-base font-bold shrink-0 border ${
