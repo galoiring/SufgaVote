@@ -58,6 +58,20 @@ const VotingDashboard = () => {
   const loadData = async () => {
     setLoading(true);
     try {
+      // Try to load published results first
+      try {
+        const resultsRes = await resultsAPI.getPublished();
+        if (resultsRes.data.data && resultsRes.data.data.length > 0) {
+          setResults(resultsRes.data.data);
+          setLoading(false);
+          return; // Results are published, skip loading votes
+        }
+      } catch (error) {
+        // Results not published yet, continue to load voting interface
+        setResults(null);
+      }
+
+      // Load voting interface
       const [statusRes, sufganiotRes] = await Promise.all([
         votingAPI.getStatus(),
         votingAPI.getSufganiot(),
@@ -67,41 +81,35 @@ const VotingDashboard = () => {
       setVotingEndsAt(statusRes.data.data.votingEndsAt);
       const sufganiotData = sufganiotRes.data.data;
 
-      // Load existing votes
-      const votesRes = await votingAPI.getMyVotes();
-      const existingVotes = votesRes.data.data;
-
-      // Initialize rankings from existing votes or with all sufganiot
+      // Initialize default rankings
       const newRankings = {
-        taste: [],
-        creativity: [],
-        presentation: [],
+        taste: [...sufganiotData],
+        creativity: [...sufganiotData],
+        presentation: [...sufganiotData],
       };
 
       const submitted = new Set();
-      ['taste', 'creativity', 'presentation'].forEach((cat) => {
-        if (existingVotes[cat] && existingVotes[cat].length > 0) {
-          newRankings[cat] = existingVotes[cat].map((v) =>
-            sufganiotData.find((s) => (s._id || s.id) === v.sufganiaId)
-          ).filter(Boolean);
-          submitted.add(cat);
-        } else {
-          newRankings[cat] = [...sufganiotData];
-        }
-      });
+
+      // Try to load existing votes (gracefully handle errors)
+      try {
+        const votesRes = await votingAPI.getMyVotes();
+        const existingVotes = votesRes.data.data;
+
+        ['taste', 'creativity', 'presentation'].forEach((cat) => {
+          if (existingVotes[cat] && existingVotes[cat].length > 0) {
+            newRankings[cat] = existingVotes[cat].map((v) =>
+              sufganiotData.find((s) => (s._id || s.id) === v.sufganiaId)
+            ).filter(Boolean);
+            submitted.add(cat);
+          }
+        });
+      } catch (error) {
+        console.warn('Could not load votes:', error);
+        // Continue with default rankings
+      }
 
       setRankings(newRankings);
       setSubmittedCategories(submitted);
-
-      // Try to load published results
-      try {
-        const resultsRes = await resultsAPI.getPublished();
-        setResults(resultsRes.data.data);
-      } catch (error) {
-        if (error.response?.status === 403) {
-          setResults(null);
-        }
-      }
     } catch (error) {
       console.error('Error loading data:', error);
       toast.error('Error loading data');
