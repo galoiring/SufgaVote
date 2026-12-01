@@ -11,7 +11,7 @@ import adminRoutes from './routes/admin.js';
 
 const app = express();
 
-// Render / Netlify sit behind a proxy - needed for per-IP rate limiting
+// Cloud Run / Render sit behind a proxy - needed for per-IP rate limiting
 app.set('trust proxy', 1);
 
 app.use(cors({

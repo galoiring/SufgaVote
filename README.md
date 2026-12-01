@@ -50,8 +50,33 @@ node test/vote-demo.mjs    # makes demo couples vote randomly
 
 ## Deployment
 
-- **Frontend** – Netlify (`netlify.toml`). Set `VITE_API_URL` (the old `REACT_APP_API_URL` also works) to `https://<render-app>.onrender.com/api`.
-- **API** – Render (`render.yaml`). Required env vars: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD` (the server refuses to start in production without them), `FRONTEND_URL` (comma-separated list of allowed origins), `CONTEST_SEASON`.
+- **Frontend** – Netlify (`netlify.toml`). Set `VITE_API_URL` (the old `REACT_APP_API_URL` also works) to the API URL + `/api`.
+- **API** – Google Cloud Run (`backend/Dockerfile`, `backend/deploy-cloudrun.sh`). Required env vars: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD` (the server refuses to start in production without them), `FRONTEND_URL` (comma-separated list of allowed origins), `CONTEST_SEASON`.
 - **Photos** are stored in MongoDB, so they survive restarts and redeploys.
 - **Seasons**: data from earlier seasons is kept but hidden. On first start with `CONTEST_SEASON=2026`, old data is tagged `2025` automatically and the contest starts in the Registration phase.
-- Render's free tier sleeps after 15 minutes idle (first request takes ~50s). Upgrade for contest week or keep it warm.
+
+### Cloud Run
+
+One-time setup ([install gcloud](https://cloud.google.com/sdk/docs/install), a Google Cloud project with billing enabled):
+
+```bash
+gcloud auth login
+gcloud config set project <your-project-id>
+cd backend && cp cloudrun.env.example.yaml cloudrun.env.yaml   # fill in, never commit
+```
+
+Deploy (builds in Cloud Build, no local Docker needed):
+
+```bash
+cd backend && ./deploy-cloudrun.sh
+```
+
+The script prints the service URL; put `<url>/api` in Netlify's `VITE_API_URL` and redeploy the frontend.
+
+- Scales to zero when idle; a cold start takes a couple of seconds (Render free took ~50s). Normal usage fits in Cloud Run's free tier.
+- For contest week, keep one instance warm: `MIN_INSTANCES=1 ./deploy-cloudrun.sh` (a few dollars for the week). Set it back with a plain `./deploy-cloudrun.sh` afterwards.
+- Region defaults to `me-west1` (Tel Aviv). Override with `REGION=...`; ideally the same region as the MongoDB Atlas cluster.
+
+### Render (plan B)
+
+`render.yaml` is still in the repo. Render's free tier sleeps after 15 minutes idle (first request takes ~50s), so it needs a paid plan or a keep-warm ping.
