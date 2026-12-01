@@ -41,7 +41,7 @@ const sanitize = (rankings, validIds) => Object.fromEntries(
 
 export default function Vote() {
   const { t } = useT();
-  const { me, meLoading, refreshStatus } = useApp();
+  const { me, meLoading, refreshMe, refreshStatus } = useApp();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [rankings, setRankings] = useState(emptyRankings);
@@ -132,6 +132,7 @@ export default function Vote() {
     try {
       const res = await api.submitBallot({ rankings, comments });
       clearDraft(me.id);
+      refreshMe();
       setData((d) => ({ ...d, ballot: res.data.ballot }));
       setMode('done');
       window.scrollTo({ top: 0 });

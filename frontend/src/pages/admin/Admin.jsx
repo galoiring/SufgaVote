@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity, Camera, Check, Copy, KeyRound, Link2, LogOut, MessageSquare, Monitor, Pencil, Plus, Printer,
+  Activity, ArrowRight, Camera, Check, ClipboardList, KeyRound, Link2, LogOut, MessageSquare, Monitor, Pencil, Plus, Printer,
   RefreshCw, Search, Shield, Shuffle, Trash2, Trophy, Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -109,6 +109,12 @@ function Dashboard({ onSignOut }) {
   const { refreshStatus } = useApp();
   const data = useAdminData(onSignOut);
   const [tab, setTab] = useState('overview');
+  const [filter, setFilter] = useState('all');
+  const openEntries = (next) => {
+    setFilter(next);
+    setTab('entries');
+    window.scrollTo({ top: 0 });
+  };
 
   if (!data.settings || !data.entries) return <FullScreenLoader />;
 
@@ -133,8 +139,6 @@ function Dashboard({ onSignOut }) {
         )}
       />
 
-      <PhaseControl settings={data.settings} onChanged={(s) => { data.setSettings(s); data.reload(); refreshStatus(); }} guard={data.guard} />
-
       {/* Tabs: bottom bar on phones, inline on larger screens */}
       <nav className="fixed md:static inset-x-0 bottom-0 z-30 md:z-auto md:mt-5 bg-cream-50 md:bg-transparent border-t-2 md:border-0 border-choco-900 safe-bottom md:pb-0">
         <div className="mx-auto max-w-5xl grid grid-cols-4 md:flex md:gap-2 px-2 md:px-0 pt-1.5 md:pt-0">
@@ -142,7 +146,7 @@ function Dashboard({ onSignOut }) {
             <button
               key={id}
               type="button"
-              onClick={() => { setTab(id); window.scrollTo({ top: 0 }); }}
+              onClick={() => { setTab(id); if (id === 'entries') setFilter('all'); window.scrollTo({ top: 0 }); }}
               aria-current={tab === id ? 'page' : undefined}
               className={cx(
                 'flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 rounded-xl py-1.5 md:h-11 md:px-4 text-xs md:text-sm font-bold md:border-2',
@@ -156,8 +160,13 @@ function Dashboard({ onSignOut }) {
       </nav>
 
       <div className="mt-5">
-        {tab === 'overview' && <Overview {...data} />}
-        {tab === 'entries' && <Entries {...data} />}
+        {tab === 'overview' && (
+          <div className="grid gap-5">
+            <PhaseControl settings={data.settings} entries={data.entries} onChanged={(s) => { data.setSettings(s); data.reload(); refreshStatus(); }} guard={data.guard} />
+            <Overview {...data} openEntries={openEntries} />
+          </div>
+        )}
+        {tab === 'entries' && <Entries {...data} filter={filter} setFilter={setFilter} />}
         {tab === 'results' && <ResultsTab results={data.results} />}
         {tab === 'settings' && <SettingsTab settings={data.settings} onSaved={(s) => { data.setSettings(s); refreshStatus(); }} guard={data.guard} />}
       </div>
@@ -167,7 +176,7 @@ function Dashboard({ onSignOut }) {
 
 /* ---------- Phase control ---------- */
 
-function PhaseControl({ settings, onChanged, guard }) {
+function PhaseControl({ settings, entries, onChanged, guard }) {
   const at = useAdminT();
   const [target, setTarget] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -187,36 +196,54 @@ function PhaseControl({ settings, onChanged, guard }) {
     }
   };
 
+  const next = PHASES[currentIndex + 1];
+  const collectingVotes = currentIndex >= 2;
+  const deadlinePassed = settings.phase === 'voting' && settings.votingEndsAt && Date.parse(settings.votingEndsAt) <= Date.now();
+  const total = entries.length;
+  const registrationFull = settings.phase === 'registration' && settings.maxParticipants && total >= settings.maxParticipants;
+  const ready = entries.filter((e) => collectingVotes ? e.hasVoted : e.entry?.named && e.entry?.photoUrl).length;
+  const pendingVotes = total - entries.filter((e) => e.hasVoted).length;
+
   return (
-    <Card className="p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="font-extrabold">{at('phase')}</h2>
-        <span className="text-sm font-semibold text-choco-500">{at(`phaseDesc_${settings.phase}`)}</span>
+    <section className="sticker overflow-hidden">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="bg-choco-900 text-cream-50 p-5 md:p-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="rounded-full bg-glaze-300 text-choco-900 px-3 py-1 text-xs font-black">{at('stageCount', { n: currentIndex + 1, total: PHASES.length })}</span>
+            <span className="flex gap-1" aria-hidden="true">
+              {PHASES.map((p, i) => <span key={p} className={cx('h-1.5 w-5 rounded-full', i <= currentIndex ? 'bg-glaze-300' : 'bg-cream-50/20')} />)}
+            </span>
+          </div>
+          <h1 className="display mt-4 text-4xl md:text-5xl">{at(deadlinePassed ? 'deadlineTitle' : 'desk_' + settings.phase)}</h1>
+          <p className="mt-2 text-cream-200">{at(deadlinePassed ? 'deadlineBody' : registrationFull ? 'registrationFull' : 'phaseDesc_' + settings.phase)}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-5">
+            {next ? (
+              <button type="button" onClick={() => setTarget(next)} className="desk-next">
+                {at('advance_' + next)} <ArrowRight className="size-4 rtl:rotate-180" />
+              </button>
+            ) : <Link className="desk-next" to="/results">{at('seeResults')} <ArrowRight className="size-4 rtl:rotate-180" /></Link>}
+            <select aria-label={at('changePhase')} className="max-w-full bg-choco-900 text-cream-50 text-sm font-bold underline decoration-cream-50/50 underline-offset-4 py-2" value="" onChange={(e) => setTarget(e.target.value)}>
+              <option value="" disabled>{at('changePhase')}</option>
+              {PHASES.map((p) => <option key={p} value={p} disabled={p === settings.phase}>{at('phase_' + p)}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="ticket-stub border-t-2 md:border-t-0 md:border-s-2 border-dashed border-choco-900 p-5 md:p-6 flex flex-wrap md:flex-col items-center md:items-start justify-between md:justify-center gap-x-4 gap-y-2">
+          <p className="font-bold">{at(collectingVotes ? 'ballotsIn' : 'entriesReady')}</p>
+          <p className="font-black tabular-nums leading-none" dir="ltr"><span className="text-4xl md:text-6xl">{ready}</span><span className="text-xl ms-1">/ {total}</span></p>
+          <div aria-hidden="true" className="w-full h-2.5 rounded-full bg-cream-50 border border-choco-900 overflow-hidden">
+            <div className="h-full bg-choco-900" style={{ width: total ? (ready / total * 100) + '%' : 0 }} />
+          </div>
+          {!collectingVotes && <p className="text-xs font-semibold">{at('readyHint')}</p>}
+        </div>
       </div>
-      <ol className="grid grid-cols-5 gap-1.5">
-        {PHASES.map((p, i) => (
-          <li key={p}>
-            <button
-              type="button"
-              onClick={() => p !== settings.phase && setTarget(p)}
-              className={cx(
-                'w-full flex flex-col items-center gap-1 rounded-2xl border-2 py-2.5 px-1 text-[11px] sm:text-sm font-bold transition-colors',
-                p === settings.phase ? 'bg-flame-500 text-cream-50 border-choco-900 shadow-sticker-sm' : i < currentIndex ? 'bg-cream-200 border-choco-900/20 text-choco-500' : 'bg-cream-50 border-choco-900/20'
-              )}
-            >
-              <span className="text-xl leading-none" aria-hidden>{PHASE_EMOJI[p]}</span>
-              <span className="leading-tight text-center">{at(`phase_${p}`)}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
       <Sheet
         open={!!target}
-        onClose={() => setTarget(null)}
+        onClose={() => { if (!saving) setTarget(null); }}
         title={target ? at('moveTo', { phase: at(`phase_${target}`) }) : ''}
         footer={(
           <div className="flex gap-2">
-            <Button variant="secondary" size="lg" className="flex-1" onClick={() => setTarget(null)}>{at('cancel')}</Button>
+            <Button variant="secondary" size="lg" className="flex-1" disabled={saving} onClick={() => setTarget(null)}>{at('cancel')}</Button>
             <Button size="lg" className="flex-1" loading={saving} onClick={move}>{at('confirmMove')}</Button>
           </div>
         )}
@@ -226,114 +253,91 @@ function PhaseControl({ settings, onChanged, guard }) {
             <span className="text-3xl me-2" aria-hidden>{PHASE_EMOJI[target]}</span>{at(`phaseDesc_${target}`)}
           </p>
         )}
+        {settings.phase === 'voting' && (target === 'closed' || target === 'results') && pendingVotes > 0 && (
+          <p className="rounded-xl bg-dough-100 p-3 font-bold">{at('outstanding', { n: pendingVotes })}</p>
+        )}
       </Sheet>
-    </Card>
+    </section>
   );
 }
 
 /* ---------- Overview ---------- */
 
-function Overview({ entries, results, activities, settings }) {
+const rosterFilters = {
+  all: { label: 'allCouples', icon: Users, matches: () => true },
+  noPhoto: { label: 'missingPhotos', icon: Camera, matches: (e) => !e.entry?.photoUrl },
+  noName: { label: 'missingNames', icon: Pencil, matches: (e) => !e.entry?.named },
+  notVoted: { label: 'notVotedYet', icon: ClipboardList, matches: (e) => !e.hasVoted },
+};
+
+function Overview({ entries, activities, settings, openEntries }) {
   const at = useAdminT();
-  const { locale, t } = useT();
-  const total = entries.length;
-  const withPhoto = entries.filter((e) => e.entry?.photoUrl).length;
-  const voted = entries.filter((e) => e.hasVoted).length;
-  const notVoted = entries.filter((e) => !e.hasVoted);
-  const showVoting = ['voting', 'closed', 'results'].includes(settings.phase);
-
+  const { locale } = useT();
+  const started = PHASES.indexOf(settings.phase) >= 2;
+  const filters = started ? ['notVoted', 'all'] : ['noPhoto', 'noName', 'all'];
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="grid grid-cols-3 gap-2 md:col-span-2">
-        <Stat label={at('registered')} value={total} color="bg-glaze-100" />
-        <Stat label={at('withPhoto')} value={`${withPhoto}/${total}`} color="bg-dough-100" />
-        <Stat label={at('voted')} value={`${voted}/${total}`} color="bg-mint-100" progress={total ? voted / total : 0} />
-      </div>
-
-      {showVoting && (
-        <Card className="p-4">
-          <h3 className="font-extrabold mb-3">{at('notVotedYet')} ({notVoted.length})</h3>
-          {notVoted.length === 0 ? (
-            <p className="font-bold text-mint-600">{at('everyoneVoted')}</p>
-          ) : (
-            <ul className="flex flex-wrap gap-2">
-              {notVoted.map((e) => (
-                <li key={e.id} className="rounded-full border-2 border-choco-900 bg-cream-100 px-3 py-1 text-sm font-semibold">{e.coupleName}</li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
-
-      {showVoting && results && (
-        <Card className="p-4">
-          <h3 className="font-extrabold mb-3">{at('liveResults')}</h3>
-          {results.statistics.votedCouples === 0 ? <p className="text-choco-500">{t('waitingForBallot')}</p> : (
-            <ol className="flex flex-col gap-1.5">
-              {results.rankings.slice(0, 5).map((r) => (
-                <li key={r.id} className="flex items-center gap-2">
-                  <span className="w-6 text-center font-black">{r.rank}</span>
-                  <span className="flex-1 truncate font-semibold">{r.name}</span>
-                  <span className="font-black tabular-nums">{r.scores.total.toFixed(1)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
-      )}
-
-      <Card className="p-4">
-        <h3 className="font-extrabold mb-3">{at('tools')}</h3>
-        <div className="grid gap-2">
-          <Link to="/admin/cards" className="h-12 rounded-2xl border-2 border-choco-900 bg-cream-50 shadow-sticker-sm flex items-center gap-3 px-4 font-bold"><Printer className="h-5 w-5" /> {at('printCards')}</Link>
-          <Link to="/show" className="h-12 rounded-2xl border-2 border-choco-900 bg-choco-900 text-cream-50 shadow-sticker-sm flex items-center gap-3 px-4 font-bold"><Monitor className="h-5 w-5" /> {at('presenter')}</Link>
-        </div>
-      </Card>
-
-      <Card className="p-4">
-        <h3 className="font-extrabold mb-3">{at('activity')}</h3>
-        {activities.length === 0 ? <p className="text-choco-500">{at('noActivity')}</p> : (
-          <ul className="flex flex-col gap-2 max-h-80 overflow-y-auto">
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+      <section className="sticker p-5 md:p-6">
+        <h2 className="text-xl font-black mb-3">{at(started ? 'ballotDesk' : 'prepList')}</h2>
+        {filters.map((key) => {
+          const { label, icon: Icon, matches } = rosterFilters[key];
+          return (
+            <button key={key} type="button" onClick={() => openEntries(key)} className="w-full group flex items-center gap-3 py-3 border-t border-choco-900/15 text-start hover:text-glaze-600">
+              <Icon className="size-5" />
+              <span className="flex-1 font-semibold">{at(label)}</span>
+              <b className="rounded-lg bg-cream-100 min-w-9 py-1 text-center tabular-nums text-choco-900">{entries.filter(matches).length}</b>
+              <ArrowRight className="size-4 rtl:rotate-180" />
+            </button>
+          );
+        })}
+      </section>
+      <section className="grid grid-rows-2 gap-3">
+        {[
+          { to: '/admin/cards', Icon: Printer, label: 'printCards', hint: 'cardsHint', color: 'bg-dough-100' },
+          { to: '/show', Icon: Monitor, label: 'presenter', hint: 'screenHint', color: 'bg-glaze-100' },
+        ].map(({ to, Icon, label, hint, color }) => (
+          <Link key={to} to={to} className={cx('sticker flex items-center gap-4 p-4 md:px-5 hover:-translate-y-0.5 transition-transform', color)}>
+            <span className="bg-cream-50 border-2 border-choco-900 rounded-xl p-2.5"><Icon className="size-6" /></span>
+            <div className="flex-1"><h2 className="font-black text-lg leading-tight">{at(label)}</h2><p className="text-sm mt-1 text-choco-700">{at(hint)}</p></div>
+            <ArrowRight className="size-4 shrink-0 rtl:rotate-180" />
+          </Link>
+        ))}
+      </section>
+      <details className="sticker md:col-span-2 px-5">
+        <summary className="py-4 cursor-pointer font-extrabold">{at('activity')}</summary>
+        {activities.length === 0 ? <p className="pb-4">{at('noActivity')}</p> : (
+          <ul className="grid gap-2 max-h-72 overflow-y-auto pb-4">
             {activities.map((a) => (
-              <li key={a._id} className="flex gap-2 text-sm">
-                <span className="text-choco-500 shrink-0 w-20 tabular-nums">{timeAgo(a.createdAt, locale)}</span>
+              <li key={a._id} className="flex gap-3 text-sm">
+                <span className="text-choco-500 shrink-0 tabular-nums">{timeAgo(a.createdAt, locale)}</span>
                 <span><b>{a.actor}</b> <span dir="auto">{a.details}</span></span>
               </li>
             ))}
           </ul>
         )}
-      </Card>
-    </div>
-  );
-}
-
-function Stat({ label, value, color, progress }) {
-  return (
-    <div className={cx('sticker p-3', color)}>
-      <p className="text-xs font-bold text-choco-500">{label}</p>
-      <p className="text-2xl font-black tabular-nums mt-0.5" dir="ltr">{value}</p>
-      {progress != null && (
-        <div className="mt-2 h-2 rounded-full bg-choco-900/10 overflow-hidden" dir="ltr">
-          <div className="h-full bg-mint-500 rounded-full transition-all" style={{ width: `${progress * 100}%` }} />
-        </div>
-      )}
+      </details>
     </div>
   );
 }
 
 /* ---------- Entries ---------- */
 
-function Entries({ entries, setEntries, settings, reload, guard }) {
+function Entries({ entries, setEntries, settings, reload, guard, filter, setFilter }) {
   const at = useAdminT();
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null); // entry object or 'new'
   const [busy, setBusy] = useState(null);
+  const [manualCopy, setManualCopy] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return entries;
-    return entries.filter((e) => [e.coupleName, e.entry?.name, e.loginCode].some((v) => v?.toLowerCase().includes(q)));
-  }, [entries, query]);
+    return entries.filter((e) => {
+      if (!rosterFilters[filter].matches(e)) return false;
+      const number = e.entry?.entryNumber;
+      return !q || [e.coupleName, e.entry?.name, e.loginCode].some((v) => v?.toLowerCase().includes(q))
+        || (number != null && /^#?\d+$/.test(q) && Number(q.replace('#', '')) === number);
+    });
+  }, [entries, query, filter]);
 
   const replace = (updated) => setEntries((list) => list.map((e) => (e.id === updated.id ? updated : e)));
 
@@ -358,21 +362,30 @@ function Entries({ entries, setEntries, settings, reload, guard }) {
   };
 
   const copy = async (text, msg) => {
-    try { await navigator.clipboard.writeText(text); toast.success(msg); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(text); toast.success(msg); } catch { setManualCopy(text); }
   };
 
   const locked = !['registration', 'pre-contest'].includes(settings.phase);
 
   return (
     <div className="flex flex-col gap-3">
+      <h1 className="display text-3xl">{at('tabEntries')}</h1>
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute top-1/2 -translate-y-1/2 start-3.5 h-5 w-5 text-choco-300" />
-          <TextInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder={at('search')} className="h-12 text-base ps-11" />
+          <TextInput aria-label={at('search')} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={at('search')} className="h-12 text-base ps-11" />
         </div>
-        <Button size="md" onClick={() => setEditing('new')}><Plus className="h-5 w-5" /><span className="hidden sm:inline">{at('addEntry')}</span></Button>
+        <Button size="md" aria-label={at('addEntry')} onClick={() => setEditing('new')}><Plus className="h-5 w-5" /><span className="hidden sm:inline">{at('addEntry')}</span></Button>
       </div>
 
+      <div className="flex gap-2 flex-wrap">
+        {Object.entries(rosterFilters).filter(([key]) => key !== 'notVoted' || locked || filter === key).map(([key, {label}]) => (
+          <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
+            className={cx('rounded-full border-2 border-choco-900 px-3 py-1.5 text-sm font-bold', filter === key ? 'bg-choco-900 text-cream-50' : 'bg-cream-50')}>
+            {at(label)}
+          </button>
+        ))}
+      </div>
       {!locked && entries.length > 1 && (
         <button
           type="button"
@@ -385,16 +398,20 @@ function Entries({ entries, setEntries, settings, reload, guard }) {
 
       {entries.length === 0 && <Card className="text-center text-choco-500 font-semibold">{at('noEntries')}</Card>}
 
+      {entries.length > 0 && filtered.length === 0 && (
+        <Card className="text-center"><p>{at('noMatches')}</p><button type="button" className="mt-2 underline font-bold" onClick={() => { setFilter('all'); setQuery(''); }}>{at('clearFilters')}</button></Card>
+      )}
+
       <ul className="grid gap-3 md:grid-cols-2">
         {filtered.map((e) => (
           <li key={e.id} className={cx('sticker p-3 flex gap-3', busy === e.id && 'opacity-60 pointer-events-none')}>
-            <button type="button" onClick={() => uploadPhoto(e)} className="relative shrink-0" aria-label="photo">
-              <EntryPhoto url={e.entry?.photoUrl} className="h-20 w-20" iconSize="h-6 w-6" />
+            <button type="button" onClick={() => uploadPhoto(e)} className="relative self-start shrink-0" aria-label={at('changePhoto', { name: e.coupleName })}>
+              <EntryPhoto url={e.entry?.photoUrl} className="size-14 sm:size-20" iconSize="h-6 w-6" />
               <span className="absolute -bottom-1.5 -end-1.5 h-7 w-7 rounded-full bg-cream-50 border-2 border-choco-900 grid place-items-center"><Camera className="h-3.5 w-3.5" /></span>
             </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <NumberBadge n={e.entry?.entryNumber} className="h-6 min-w-6 text-xs" />
+                <NumberBadge n={e.entry?.entryNumber} size="sm" />
                 <p className="font-extrabold truncate flex-1">{e.entry?.name || '—'}</p>
               </div>
               <p className="text-sm font-semibold text-choco-700 truncate mt-0.5">{e.coupleName}</p>
@@ -402,23 +419,29 @@ function Entries({ entries, setEntries, settings, reload, guard }) {
                 <button type="button" onClick={() => copy(loginUrlFor(e.loginCode), at('linkCopied'))} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-glaze-100 px-2 text-sm font-bold text-glaze-600">
                   <Link2 className="size-4" /> {at('copyLink')}
                 </button>
-                <button type="button" onClick={() => copy(e.loginCode, at('copied'))} className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-cream-200 font-mono font-bold text-sm tracking-wider" dir="ltr" title={at('copyCode')}>
-                  <KeyRound className="h-3.5 w-3.5" /> {e.loginCode}
-                </button>
                 {e.hasVoted && <span className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-mint-100 text-mint-600 text-xs font-bold"><Check className="h-3.5 w-3.5" /> {at('votedBadge')}</span>}
                 {e.entry && !e.entry.named && <span className="h-7 px-2 rounded-lg bg-glaze-100 text-glaze-600 text-xs font-bold grid place-items-center">{at('noName')}</span>}
                 {!e.entry?.photoUrl && <span className="h-7 px-2 rounded-lg bg-dough-100 text-dough-600 text-xs font-bold grid place-items-center">{at('noPhoto')}</span>}
               </div>
+              <details className="mt-2">
+                <summary className="cursor-pointer text-sm font-semibold text-choco-500 py-1">{at('manageCouple')}</summary>
+                <div className="flex items-center gap-2 flex-wrap py-2">
+                  <button type="button" onClick={() => copy(e.loginCode, at('copied'))} className="inline-flex items-center gap-1 h-9 px-2 rounded-lg bg-cream-200 font-mono font-bold text-sm tracking-wider" dir="ltr" title={at('copyCode')}>
+                    <KeyRound className="h-3.5 w-3.5" /> {e.loginCode}
+                  </button>
+                  <IconBtn label={at('regenerate')} onClick={() => window.confirm(at('regenerateConfirm', { name: e.coupleName })) && run(e.id, async () => replace((await api.admin.regenerateCode(e.id)).data))}><RefreshCw className="h-4 w-4" /></IconBtn>
+                  <IconBtn label={at('delete')} danger onClick={() => window.confirm(at('deleteConfirm', { name: e.coupleName })) && run(e.id, async () => { await api.admin.deleteEntry(e.id); setEntries((l) => l.filter((x) => x.id !== e.id)); toast.success(at('deleted')); })}><Trash2 className="h-4 w-4" /></IconBtn>
+                </div>
+              </details>
             </div>
-            <div className="flex flex-col gap-1">
-              <IconBtn label={at('edit')} onClick={() => setEditing(e)}><Pencil className="h-4 w-4" /></IconBtn>
-              <IconBtn label={at('regenerate')} onClick={() => window.confirm(at('regenerateConfirm', { name: e.coupleName })) && run(e.id, async () => replace((await api.admin.regenerateCode(e.id)).data))}><RefreshCw className="h-4 w-4" /></IconBtn>
-              <IconBtn label={at('delete')} danger onClick={() => window.confirm(at('deleteConfirm', { name: e.coupleName })) && run(e.id, async () => { await api.admin.deleteEntry(e.id); setEntries((l) => l.filter((x) => x.id !== e.id)); toast.success(at('deleted')); })}><Trash2 className="h-4 w-4" /></IconBtn>
-            </div>
+            <IconBtn label={at('edit')} onClick={() => setEditing(e)}><Pencil className="h-4 w-4" /></IconBtn>
           </li>
         ))}
       </ul>
 
+      <Sheet open={!!manualCopy} onClose={() => setManualCopy('')} title={at('copyManually')}>
+        <TextInput readOnly dir="ltr" aria-label={at('copyManually')} value={manualCopy} onFocus={(e) => e.target.select()} />
+      </Sheet>
       <EntrySheet
         entry={editing}
         onClose={() => setEditing(null)}
