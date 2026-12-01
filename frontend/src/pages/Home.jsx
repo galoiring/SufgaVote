@@ -38,7 +38,7 @@ export default function Home() {
         <PhaseActions status={status} me={me} Chevron={Chevron} />
       </div>
 
-      {me?.entry && status.phase !== 'results' && (
+      {me?.entry && ['pre-contest', 'voting', 'closed'].includes(status.phase) && (
         <Link to="/me" className="mt-5 sticker p-3 flex items-center gap-3 active:translate-y-[2px] transition-transform">
           <EntryPhoto url={me.entry.photoUrl} className="h-14 w-14 shrink-0" iconSize="h-5 w-5" />
           <div className="min-w-0 flex-1">
@@ -135,7 +135,6 @@ function PhaseActions({ status, me, Chevron }) {
           <Card className="text-center font-bold">{registration.isFull ? t('registrationFull') : t('registrationClosed')}</Card>
         )}
         <RegistrationCount registration={registration} />
-        {!me && <SignInLink />}
       </>
     );
   }
@@ -209,16 +208,6 @@ function RegistrationCount({ registration }) {
         {left != null && left > 0 && left <= 5 && <span className="text-glaze-600"> · {t('spotsLeft', { n: left })}</span>}
       </span>
     </div>
-  );
-}
-
-function SignInLink() {
-  const { t } = useT();
-  return (
-    <p className="text-center text-choco-700">
-      {t('haveCode')}{' '}
-      <Link to="/login" className="font-bold underline underline-offset-4 decoration-2 decoration-flame-500">{t('signInWithCode')}</Link>
-    </p>
   );
 }
 
