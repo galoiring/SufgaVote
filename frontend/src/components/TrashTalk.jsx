@@ -147,7 +147,7 @@ function SendSheet({ open, onClose, data, onSent }) {
   const send = async () => {
     setBusy(true);
     try {
-      const res = await api.sendTrashTalk({ toCoupleId: to, text, anonymous: true });
+      const res = await api.sendTrashTalk({ toCoupleId: to, text, anonymous: false });
       const target = data.rivals.find((r) => r.id === to)?.coupleName || '';
       setText('');
       onSent(res.data.remaining, { target, text: text.trim() });
