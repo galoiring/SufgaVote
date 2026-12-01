@@ -19,6 +19,7 @@ const FEED_ICON = {
   entry_updated: [Pencil, 'bg-cream-200 text-choco-700'],
   comment: [MessageSquare, 'bg-cream-200 text-choco-700'],
   trash_talk: [Flame, 'bg-flame-100 text-flame-600'],
+  award_picks: [Heart, 'bg-dough-100 text-dough-600'],
   phase_changed: [Settings2, 'bg-choco-900 text-cream-50'],
 };
 
