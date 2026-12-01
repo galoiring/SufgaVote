@@ -236,7 +236,7 @@ export function Countdown({ target, label, compact = false, dark = false }) {
   }
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="flex gap-2 justify-center">
+      <div className="flex gap-2 justify-center" dir="ltr">
         {parts.map(([v, l]) => (
           <div key={l} className={cx('min-w-[68px] rounded-2xl border-2 px-2 py-2 text-center', dark ? 'border-cream-50/30 bg-cream-50/10' : 'border-choco-900 bg-cream-50 shadow-sticker-sm')}>
             <div className="text-3xl font-black tabular-nums leading-none">{String(v).padStart(2, '0')}</div>
