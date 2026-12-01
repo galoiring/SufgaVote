@@ -20,7 +20,9 @@ export const serializeEntry = (sufgania, { withCouple = false } = {}) => {
   const out = {
     id: sufgania._id.toString(),
     entryNumber: sufgania.entryNumber ?? null,
-    name: sufgania.name,
+    // Unnamed entries (pre-registration) get a placeholder so every screen has something to show
+    name: sufgania.name || (sufgania.entryNumber ? `סופגניה #${sufgania.entryNumber}` : 'סופגניה'),
+    named: Boolean(sufgania.name),
     description: sufgania.description || '',
     photoUrl: photoUrlFor(sufgania),
   };
@@ -92,7 +94,7 @@ export const createEntry = async ({ partner1, partner2, coupleName, sufganiaName
     const photoId = await savePhoto(file);
     const sufgania = await Sufgania.create({
       season: config.season,
-      name: sufganiaName,
+      name: sufganiaName || '',
       description: description || '',
       coupleId: couple._id,
       entryNumber: await nextEntryNumber(),

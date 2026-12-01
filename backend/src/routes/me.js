@@ -18,8 +18,8 @@ const name = (field, { optional = false } = {}) => {
 const entryRules = (optional) => [
   name('partner1', { optional }),
   name('partner2', { optional }),
-  (optional ? body('sufganiaName').optional() : body('sufganiaName'))
-    .trim().isLength({ min: 1, max: 60 }).withMessage('Please give your sufgania a name'),
+  // Sufgania name is optional (pre-registration); it can be added later
+  body('sufganiaName').optional().trim().isLength({ max: 60 }).withMessage('Sufgania name is too long'),
   body('description').optional().trim().isLength({ max: 280 }).withMessage('Description is too long'),
 ];
 

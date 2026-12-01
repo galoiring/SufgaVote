@@ -22,7 +22,7 @@ export const register = asyncHandler(async (req, res) => {
     partner1, partner2, sufganiaName, description, file: req.file, registeredBy: 'self',
   });
 
-  await logActivity('couple_registered', couple.coupleName, `registered with "${sufgania.name}"`, {
+  await logActivity('couple_registered', couple.coupleName, sufgania.name ? `registered with "${sufgania.name}"` : 'registered', {
     coupleId: couple._id,
   });
 
@@ -57,6 +57,6 @@ export const uploadMyPhoto = asyncHandler(async (req, res) => {
   await assertCanEdit();
   if (!req.file) throw new ApiError(400, 'Photo is required');
   const sufgania = await setEntryPhoto(req.couple, req.file);
-  await logActivity('photo_uploaded', req.couple.coupleName, `uploaded a photo of "${sufgania.name}"`);
+  await logActivity('photo_uploaded', req.couple.coupleName, 'uploaded a photo');
   res.json({ success: true, user: serializeMe(req.couple, sufgania) });
 });

@@ -404,6 +404,7 @@ function Entries({ entries, setEntries, settings, reload, guard }) {
                   <Link2 className="h-3.5 w-3.5" />
                 </button>
                 {e.hasVoted && <span className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-mint-100 text-mint-600 text-xs font-bold"><Check className="h-3.5 w-3.5" /> {at('votedBadge')}</span>}
+                {e.entry && !e.entry.named && <span className="h-7 px-2 rounded-lg bg-glaze-100 text-glaze-600 text-xs font-bold grid place-items-center">{at('noName')}</span>}
                 {!e.entry?.photoUrl && <span className="h-7 px-2 rounded-lg bg-dough-100 text-dough-600 text-xs font-bold grid place-items-center">{at('noPhoto')}</span>}
               </div>
             </div>
@@ -452,7 +453,7 @@ function EntrySheet({ entry, onClose, onSaved }) {
       ? { partner1: '', partner2: '', sufganiaName: '', description: '', entryNumber: '' }
       : {
         partner1: entry.partner1 || '', partner2: entry.partner2 || '', coupleName: entry.coupleName,
-        sufganiaName: entry.entry?.name || '', description: entry.entry?.description || '',
+        sufganiaName: entry.entry?.named ? entry.entry.name : '', description: entry.entry?.description || '',
         entryNumber: entry.entry?.entryNumber ?? '',
       });
   }, [entry, isNew]);
@@ -462,7 +463,6 @@ function EntrySheet({ entry, onClose, onSaved }) {
 
   const save = async (e) => {
     e.preventDefault();
-    if (!form.sufganiaName.trim()) return setError(t('errSufganiaName'));
     setSaving(true);
     setError('');
     try {

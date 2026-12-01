@@ -3,12 +3,8 @@ import mongoose from 'mongoose';
 const sufganiaSchema = new mongoose.Schema(
   {
     season: { type: String, required: true, index: true },
-    name: {
-      type: String,
-      required: [true, 'Sufgania name is required'],
-      trim: true,
-      maxlength: 60,
-    },
+    // Optional during pre-registration - couples can name it later
+    name: { type: String, trim: true, maxlength: 60, default: '' },
     description: { type: String, trim: true, maxlength: 280, default: '' },
     entryNumber: { type: Number, min: 1 },
     coupleId: {

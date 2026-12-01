@@ -95,9 +95,14 @@ export default function MyEntry() {
               )}
             </div>
             <div className="p-5 border-t-2 border-choco-900">
-              <p className="text-sm font-bold text-choco-500">{entry.entryNumber ? t('entryNumber', { n: entry.entryNumber }) : '🍩'}</p>
+              <p className="text-sm font-bold text-choco-500">{entry.named && entry.entryNumber ? t('entryNumber', { n: entry.entryNumber }) : '🍩'}</p>
               <h2 className="text-2xl font-black leading-tight mt-0.5">{entry.name}</h2>
               {entry.description && <p className="mt-2 text-choco-700">{entry.description}</p>}
+              {!entry.named && canEdit && (
+                <button type="button" onClick={() => setEditing(true)} className="mt-3 w-full text-start rounded-2xl bg-glaze-100 border-2 border-dashed border-glaze-500 p-3 text-sm font-semibold text-choco-700">
+                  ✍️ {t('nameNudge')} <span className="font-extrabold underline underline-offset-2 text-glaze-600">{t('addName')}</span>
+                </button>
+              )}
               {!entry.photoUrl && canEdit && (
                 <p className="mt-3 rounded-2xl bg-dough-100 border-2 border-dashed border-dough-500 p-3 text-sm font-semibold text-choco-700">
                   📸 {t('addPhotoNudge')}
@@ -150,7 +155,7 @@ function EditSheet({ open, onClose }) {
     setForm({
       partner1: me.partner1 || '',
       partner2: me.partner2 || '',
-      sufganiaName: me.entry?.name || '',
+      sufganiaName: me.entry?.named ? me.entry.name : '',
       description: me.entry?.description || '',
     });
   }
@@ -162,7 +167,6 @@ function EditSheet({ open, onClose }) {
   const save = async (e) => {
     e.preventDefault();
     if (!form.partner1.trim() || !form.partner2.trim()) return setError(t('errNames'));
-    if (!form.sufganiaName.trim()) return setError(t('errSufganiaName'));
     setSaving(true);
     setError('');
     try {
@@ -198,7 +202,7 @@ function EditSheet({ open, onClose }) {
             <TextInput id="e-p2" value={form.partner2} onChange={set('partner2')} maxLength={40} className="h-12 text-base" />
           </Field>
         </div>
-        <Field id="e-name" label={t('sufganiaName')}>
+        <Field id="e-name" label={t('sufganiaName')} optional>
           <TextInput id="e-name" value={form.sufganiaName} onChange={set('sufganiaName')} maxLength={60} />
         </Field>
         <Field id="e-desc" label={t('description')} optional>

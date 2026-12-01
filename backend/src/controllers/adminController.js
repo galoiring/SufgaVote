@@ -47,7 +47,7 @@ export const createAdminEntry = asyncHandler(async (req, res) => {
   const { couple, sufgania } = await createEntry({
     partner1, partner2, coupleName, sufganiaName, description, file: req.file, registeredBy: 'admin',
   });
-  await logActivity('couple_created', 'Admin', `added "${couple.coupleName}" with "${sufgania.name}"`);
+  await logActivity('couple_created', 'Admin', `added "${couple.coupleName}"`);
   res.status(201).json({ success: true, data: await loadAdminEntry(couple._id) });
 });
 

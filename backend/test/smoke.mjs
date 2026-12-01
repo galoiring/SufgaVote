@@ -43,6 +43,18 @@ assert.equal(photo.headers.get('content-type'), 'image/png');
 const dup = new FormData();
 dup.append('partner1', 'דנה'); dup.append('partner2', 'יוני'); dup.append('sufganiaName', 'x');
 assert.equal((await call('POST', '/register', { form: dup })).status, 409);
+// Pre-registration: sufgania name is optional
+const noName = new FormData();
+noName.append('partner1', 'אור'); noName.append('partner2', 'טל');
+const pre = await call('POST', '/register', { form: noName });
+assert.equal(pre.status, 201, JSON.stringify(pre.json));
+assert.equal(pre.json.user.entry.named, false);
+assert.match(pre.json.user.entry.name, /#4/);
+const named = await call('PUT', '/me', { token: pre.json.token, body: { sufganiaName: 'שוקולד לבן' } });
+assert.equal(named.json.user.entry.name, 'שוקולד לבן');
+assert.equal(named.json.user.entry.named, true);
+await call('DELETE', `/admin/entries/${pre.json.user.id}`, { token: A });
+
 // Missing fields
 const bad = new FormData(); bad.append('partner1', 'a');
 assert.equal((await call('POST', '/register', { form: bad })).status, 400);

@@ -41,7 +41,6 @@ export default function Register() {
     const e = {};
     if (!form.partner1.trim()) e.partner1 = t('errNames');
     if (!form.partner2.trim()) e.partner2 = t('errNames');
-    if (!form.sufganiaName.trim()) e.sufganiaName = t('errSufganiaName');
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) refs[first].current?.focus();
@@ -102,8 +101,8 @@ export default function Register() {
           </Card>
 
           <Card className="flex flex-col gap-4 bg-glaze-100">
-            <Field id="sufganiaName" label={`🍩 ${t('sufganiaName')}`} hint={t('sufganiaHint')} error={errors.sufganiaName}>
-              <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} invalid={!!errors.sufganiaName} />
+            <Field id="sufganiaName" label={`🍩 ${t('sufganiaName')}`} hint={t('sufganiaHint')} optional>
+              <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} />
             </Field>
             <Field id="description" label={t('description')} optional>
               <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={3} />
