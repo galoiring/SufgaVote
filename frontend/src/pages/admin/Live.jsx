@@ -194,6 +194,28 @@ function Feed({ activities }) {
   );
 }
 
+function AwardsTally({ guard, updatedAt }) {
+  const at = useAdminT();
+  const { t } = useT();
+  const [rows, setRows] = useState([]);
+  useEffect(() => { api.admin.awards().then((r) => setRows(r.data)).catch(guard); }, [updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Card className="p-4 md:col-span-2">
+      <h3 className="font-extrabold">{t('awardsTitle')}</h3>
+      <ul className="mt-3 grid gap-2 md:grid-cols-2">
+        {rows.map((a) => (
+          <li key={a.key} className="rounded-xl border-2 border-choco-900/10 px-3 py-2 text-sm">
+            <p className="font-bold">{t(`award_${a.key}`)}</p>
+            {a.ranked.length === 0 ? <p className="text-choco-500">{at('awardsNone')}</p> : (
+              <p dir="auto">{a.ranked.slice(0, 3).map((r) => `${r.name} (${r.votes})`).join(' · ')}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function TrashFeed({ guard, updatedAt }) {
   const at = useAdminT();
   const { locale } = useT();
@@ -257,6 +279,8 @@ export default function Live({ entries, results, activities, settings, updatedAt
           )}
         </Card>
       )}
+
+      {(phase === 'voting' || phase === 'closed') && <AwardsTally guard={guard} updatedAt={updatedAt} />}
 
       <Feed activities={activities} />
       <TrashFeed guard={guard} updatedAt={updatedAt} />

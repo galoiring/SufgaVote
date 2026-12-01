@@ -4,6 +4,7 @@ import {
   regenerateCode, shuffleNumbers, getResults, getComments, getSettings, updateSettings, getActivities,
 } from '../controllers/adminController.js';
 import { listTrashTalk, deleteTrashTalk } from '../controllers/trashTalkController.js';
+import { getAdminAwards } from '../controllers/awardsController.js';
 import { verifyToken, isAdmin } from '../middleware/auth.js';
 import upload from '../middleware/upload.js';
 
@@ -24,6 +25,7 @@ router.get('/comments', getComments);
 router.get('/settings', getSettings);
 router.put('/settings', updateSettings);
 router.get('/activities', getActivities);
+router.get('/awards', getAdminAwards);
 router.get('/trash-talk', listTrashTalk);
 router.delete('/trash-talk/:id', deleteTrashTalk);
 

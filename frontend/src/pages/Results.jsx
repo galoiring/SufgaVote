@@ -64,7 +64,7 @@ export default function Results() {
     );
   }
 
-  const { rankings, categoryWinners } = data;
+  const { rankings, categoryWinners, awards = [] } = data;
   const byId = Object.fromEntries(rankings.map((r) => [r.id, r]));
   const myId = me?.entry?.id;
 
@@ -92,6 +92,23 @@ export default function Results() {
           );
         })}
       </div>
+
+      {awards.some((a) => a.winners.length) && (
+        <>
+          <h2 className="text-xl font-black mt-8 mb-3">{t('awardsResultsTitle')}</h2>
+          <ul className="flex flex-col gap-2">
+            {awards.filter((a) => a.winners.length).map((a) => (
+              <li key={a.key} className="sticker p-3">
+                <p className="font-extrabold">{t(`award_${a.key}`)}</p>
+                <p className="mt-1 font-semibold" dir="auto">
+                  {a.winners.map((w) => `${w.name}${w.couple ? ` · ${w.couple.coupleName}` : ''}`).join(' / ')}
+                </p>
+                <p className="text-xs text-choco-500">{t('awardsVotes', { n: a.winners[0].votes })}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h2 className="text-xl font-black mt-8 mb-3">{t('fullRanking')}</h2>
       <ol className="flex flex-col gap-2">

@@ -3,6 +3,7 @@ import { body } from 'express-validator';
 import { register, getMe, updateMe, uploadMyPhoto } from '../controllers/meController.js';
 import { getVotingData, postBallot } from '../controllers/votingController.js';
 import { getTrashTalk, sendTrashTalk } from '../controllers/trashTalkController.js';
+import { getMyAwards, putMyAwards } from '../controllers/awardsController.js';
 import { verifyToken, isCouple } from '../middleware/auth.js';
 import handleValidation from '../middleware/validation.js';
 import upload from '../middleware/upload.js';
@@ -37,6 +38,9 @@ router.post('/me/photo', upload.single('photo'), uploadMyPhoto);
 
 router.get('/trash-talk', getTrashTalk);
 router.post('/trash-talk', sendTrashTalk);
+
+router.get('/awards', getMyAwards);
+router.put('/awards', putMyAwards);
 
 router.get('/voting', getVotingData);
 router.post('/voting/ballot', postBallot);

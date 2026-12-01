@@ -12,6 +12,7 @@ import {
 } from '../components/ui';
 import EntryPass from '../components/EntryPass';
 import TrashTalk from '../components/TrashTalk';
+import Awards from '../components/Awards';
 
 export default function MyEntry() {
   const { t } = useT();
@@ -134,6 +135,8 @@ export default function MyEntry() {
             <Countdown target={status.event.date} />
           </Card>
         )}
+
+        <Awards />
 
         <TrashTalk />
 

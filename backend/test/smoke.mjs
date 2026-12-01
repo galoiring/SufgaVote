@@ -122,6 +122,24 @@ for (const c of couples) {
   assert.equal(r.json.data.ballot.submitted, true);
 }
 
+// Fun awards: pick (not own entry), tally, hidden until results
+{
+  const [a, b, c] = couples;
+  const aw = (await call('GET', '/awards', { token: a.token })).json.data;
+  assert.equal(aw.open, true);
+  assert.equal(aw.entries.length, 2, 'own entry excluded');
+  const own = (await call('GET', '/me', { token: a.token })).json.data?.entry?.id ?? a.user.entry.id;
+  assert.equal((await call('PUT', '/awards', { token: a.token, body: { picks: { explosive: own } } })).status, 400);
+  assert.equal((await call('PUT', '/awards', { token: a.token, body: { picks: { nonsense: aw.entries[0].id } } })).status, 400);
+  const target = aw.entries[0].id;
+  for (const who of [a, b, c]) {
+    const mine = (await call('GET', '/awards', { token: who.token })).json.data.entries.find((e) => e.id === target);
+    if (mine) assert.equal((await call('PUT', '/awards', { token: who.token, body: { picks: { explosive: target } } })).status, 200);
+  }
+  const tally = (await call('GET', '/admin/awards', { token: A })).json.data.find((x) => x.key === 'explosive');
+  assert.equal(tally.winners[0].id, target);
+}
+
 // Results hidden until published
 assert.equal((await call('GET', '/results')).status, 403);
 const adminResults = await call('GET', '/admin/results', { token: A });
@@ -140,6 +158,7 @@ const top = pub.json.data.rankings[0];
 assert.ok(top.couple.coupleName, 'names revealed in results');
 assert.ok(pub.json.data.rankings.every((r) => r.comments.every((c) => c.voterCoupleId === undefined)), 'comments anonymous');
 assert.ok(top.scores.total <= 30);
+assert.equal(pub.json.data.awards.find((x) => x.key === 'explosive').winners.length, 1);
 
 // Delete cascades
 const entries = (await call('GET', '/admin/entries', { token: A })).json.data;
