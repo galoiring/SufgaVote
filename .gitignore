@@ -45,3 +45,6 @@ coverage/
 *.tmp
 .temp/
 .claude/
+
+# Cloud Run secrets
+backend/cloudrun.env.yaml
