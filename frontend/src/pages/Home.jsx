@@ -57,7 +57,7 @@ export default function Home() {
 }
 
 function Hero({ status }) {
-  const { t, locale } = useT();
+  const { t, locale, dir } = useT();
   const { event, phase } = status;
   const tag = phase === 'registration' ? t('heroTag') : phase === 'voting' ? t('phaseVotingTag') : null;
 
