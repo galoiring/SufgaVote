@@ -26,7 +26,7 @@ export default function Home() {
   const Chevron = dir === 'rtl' ? ChevronLeft : ChevronRight;
 
   return (
-    <Page>
+    <Page className="!pb-4">
       <TopBar
         start={<><img src="/logo192.png" alt="" className="h-9 w-9 rounded-xl border-2 border-choco-900" /><span className="font-black text-lg">SufgaVote</span></>}
         end={<LangToggle />}
@@ -34,7 +34,7 @@ export default function Home() {
 
       <Hero status={status} />
 
-      <div className="mt-5 flex flex-col gap-3 animate-rise" style={{ animationDelay: '120ms' }}>
+      <div className="mt-4 flex flex-col gap-3 animate-rise" style={{ animationDelay: '120ms' }}>
         <PhaseActions status={status} me={me} Chevron={Chevron} />
       </div>
 
@@ -49,7 +49,7 @@ export default function Home() {
         </Link>
       )}
 
-      <footer className="mt-10 text-center text-sm text-choco-500 font-medium">
+      <footer className="mt-4 text-center text-sm text-choco-500 font-medium">
         🍩 {t('contest')} {status.season}
       </footer>
     </Page>
@@ -63,14 +63,14 @@ function Hero({ status }) {
 
   return (
     <section className="relative pt-2 text-center animate-rise">
-      <div className="relative mx-auto w-32 h-32 mb-3">
+      <div className="relative mx-auto w-24 h-24 mb-2">
         <div className="absolute inset-3 rounded-full bg-flame-400/40 blur-2xl animate-flicker" aria-hidden />
         <img
           src="/logo.png"
           alt="DOU-NUTS!"
-          width="128"
-          height="128"
-          className="relative w-32 h-32 rounded-[30px] border-2 border-choco-900 shadow-sticker-lg rotate-[-4deg]"
+          width="96"
+          height="96"
+          className="relative w-24 h-24 rounded-3xl border-2 border-choco-900 shadow-sticker-lg rotate-[-4deg]"
         />
       </div>
 
@@ -80,28 +80,32 @@ function Hero({ status }) {
         </span>
       )}
 
-      <h1 className="display text-[44px] mt-3">
+      <h1 className="display text-[38px] mt-2">
         {dir === 'rtl' ? (event?.title || t('heroTitle')) : `${t('heroTitle')} ${status.season || ''}`.trim()}
       </h1>
 
       {(phase === 'registration' || phase === 'pre-contest') && (
-        <p className="mt-3 text-lg text-choco-700 leading-snug max-w-sm mx-auto">{t('heroSubtitle')}</p>
+        <p className="mt-2 text-base text-choco-700 leading-snug max-w-sm mx-auto">{t('heroSubtitle')}</p>
       )}
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
         <Chip icon={CalendarDays}>
           {formatEventDate(event?.date, locale)} · {formatEventTime(event?.date, locale)}
         </Chip>
-        <Chip icon={MapPin}>{event?.location || t('locationTbd')}</Chip>
+        {event?.location ? (
+          <Chip icon={MapPin} href={wazeUrl(event.location)} label={t('navigateWaze')}>{event.location}</Chip>
+        ) : (
+          <Chip icon={MapPin}>{t('locationTbd')}</Chip>
+        )}
       </div>
 
       {(phase === 'registration' || phase === 'pre-contest') && event?.date && (
-        <div className="mt-5">
+        <div className="mt-4">
           <Countdown target={event.date} label={t('untilContest')} />
         </div>
       )}
       {phase === 'voting' && status.votingEndsAt && (
-        <div className="mt-5">
+        <div className="mt-4">
           <Countdown target={status.votingEndsAt} label={t('untilVotingEnds')} />
         </div>
       )}
@@ -110,11 +114,16 @@ function Hero({ status }) {
   );
 }
 
-function Chip({ icon: Icon, children }) {
+const wazeUrl = (address) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+
+function Chip({ icon: Icon, children, href, label }) {
+  const cls = 'inline-flex items-center gap-1.5 rounded-full border-2 border-choco-900 bg-cream-50 px-3 py-1.5 text-sm font-semibold';
+  const inner = <><Icon className="h-4 w-4 text-flame-600" aria-hidden /> {children}</>;
+  if (!href) return <span className={cls}>{inner}</span>;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-choco-900 bg-cream-50 px-3 py-1.5 text-sm font-semibold">
-      <Icon className="h-4 w-4 text-flame-600" aria-hidden /> {children}
-    </span>
+    <a href={href} target="_blank" rel="noreferrer" aria-label={`${label}: ${children}`} className={`${cls} underline underline-offset-4 active:translate-y-[2px]`}>
+      {inner}
+    </a>
   );
 }
 

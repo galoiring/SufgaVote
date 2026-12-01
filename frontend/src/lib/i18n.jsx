@@ -67,6 +67,7 @@ const he = {
   eventWhen: 'מתי',
   eventWhere: 'איפה',
   locationTbd: 'פרטים בקרוב',
+  navigateWaze: 'ניווט עם Waze',
 
   // Categories
   cat_taste: 'טעם',
@@ -279,6 +280,7 @@ const en = {
   eventWhen: 'When',
   eventWhere: 'Where',
   locationTbd: 'Details soon',
+  navigateWaze: 'Navigate with Waze',
 
   cat_taste: 'Taste',
   cat_creativity: 'Creativity',
