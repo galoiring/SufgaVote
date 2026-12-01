@@ -1,116 +1,198 @@
-import { ArrowRight, CalendarDays, ChefHat, ClipboardList, KeyRound, MapPin, Ticket, Users } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, KeyRound, MapPin, Trophy, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useT } from '../lib/i18n';
 import { formatEventDate, formatEventTime } from '../lib/format';
 import {
-  Countdown, EntryPhoto, ErrorState, FullScreenLoader, LangToggle, LinkButton, NumberBadge, Page, TopBar,
+  Card, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
+  LangToggle, LinkButton, Page, TopBar, cx,
 } from '../components/ui';
 
 export default function Home() {
-  const { t, dir, locale } = useT();
-  const { status, statusError, slowServer, refreshStatus, me, meLoading } = useApp();
+  const { t, dir } = useT();
+  const { status, statusError, slowServer, refreshStatus, me } = useApp();
 
   if (!status) {
-    if (statusError) return <Page><div className="pt-24"><ErrorState error={statusError} onRetry={refreshStatus} /></div></Page>;
+    if (statusError) {
+      return (
+        <Page>
+          <div className="pt-24"><ErrorState error={statusError} onRetry={refreshStatus} /></div>
+        </Page>
+      );
+    }
     return <FullScreenLoader label={slowServer ? t('serverWaking') : undefined} />;
   }
 
-  const { event, registration, season } = status;
-  const phase = status.phase === 'voting' && !status.votingOpen ? 'closed' : status.phase;
-  const before = phase === 'registration' || phase === 'pre-contest';
-  const countdown = before ? event?.date : phase === 'voting' ? status.votingEndsAt : null;
-  const useEnglishTitle = dir === 'ltr' && /^תחרות הסופגניות(?: \d{4})?$/.test(event?.title);
-  const title = useEnglishTitle ? t('heroTitle') : event?.title || t('heroTitle');
-  const showGuide = before && !me;
+  const Chevron = dir === 'rtl' ? ChevronLeft : ChevronRight;
+
   return (
-    <Page wide>
-      <TopBar start={<><img src="/logo192.png" alt="" className="h-9 w-9 rounded-xl border-2 border-choco-900" /><span className="font-black text-lg">SufgaVote</span></>} end={<LangToggle />} />
-      <main className="mt-5 md:mt-9">
-        <div className="sticker overflow-hidden animate-rise">
-          <div className="bakery-check" aria-hidden="true" />
-          <div className="grid md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-            <section className="bg-dough-100 px-5 py-6 md:p-8">
-              <div className="flex items-center gap-4 md:gap-5">
-                <img src="/logo.png" alt="DOU-NUTS!" width="96" height="96" className="size-[76px] md:size-28 shrink-0 rounded-2xl border-2 border-choco-900 shadow-sticker rotate-[-5deg]" />
-                <h1 className="display text-[clamp(2rem,5vw,3.5rem)] break-words" dir="auto">{title}</h1>
-              </div>
-              {before && <p className="mt-5 leading-snug md:text-lg text-choco-700">{t('heroSubtitle')}</p>}
-              <div className="mt-5 grid gap-2 text-sm font-bold">
-                {event?.date && <p className="flex items-center gap-2"><CalendarDays className="size-4 shrink-0" /> {formatEventDate(event.date, locale)} · {formatEventTime(event.date, locale)}</p>}
-                <p className="flex items-center gap-2"><MapPin className="size-4 shrink-0" /><bdi>{event?.location || t('locationTbd')}</bdi></p>
-              </div>
-              {event?.notes && <p className="mt-3 whitespace-pre-line text-choco-700" dir="auto">{event.notes}</p>}
-            </section>
-            <section className="flex flex-col justify-center gap-4 border-t-2 md:border-t-0 md:border-s-2 border-dashed border-choco-900/50 p-5 md:p-8">
-              {meLoading && !me ? <p role="status">{t('loading')}</p> : <GuestActions phase={phase} registration={registration} me={me} />}
-            </section>
+    <Page className="!pb-4">
+      <TopBar
+        start={<><img src="/logo192.png" alt="" className="h-9 w-9 rounded-xl border-2 border-choco-900" /><span className="font-black text-lg">SufgaVote</span></>}
+        end={<LangToggle />}
+      />
+
+      <Hero status={status} />
+
+      <div className="mt-4 flex flex-col gap-3 animate-rise" style={{ animationDelay: '120ms' }}>
+        <PhaseActions status={status} me={me} Chevron={Chevron} />
+      </div>
+
+      {me?.entry && ['pre-contest', 'voting', 'closed'].includes(status.phase) && (
+        <Link to="/me" className="mt-5 sticker p-3 flex items-center gap-3 active:translate-y-[2px] transition-transform">
+          <EntryPhoto url={me.entry.photoUrl} className="h-14 w-14 shrink-0" iconSize="h-5 w-5" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-choco-500">{me.coupleName}</p>
+            <p className="font-extrabold truncate">{me.entry.name}</p>
           </div>
-        </div>
-        <div className="mt-6 grid gap-5 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-          {showGuide && (
-            <section className="sticker p-5 md:p-6">
-              <h2 className="font-black text-xl mb-3">{t('howItWorks')}</h2>
-              <div className="divide-y divide-choco-900/15">
-                {[Ticket, ChefHat, ClipboardList].map((Icon, i) => (
-                  <details key={i} className="home-step">
-                    <summary className="flex cursor-pointer list-none gap-3 items-center py-2 font-bold">
-                      <Icon className="size-5 text-choco-700" /><span className="flex-1">{t('step' + (i + 1) + 'Title')}</span><span className="step-plus" aria-hidden="true">+</span>
-                    </summary>
-                    <p className="ps-8 pb-3 text-sm text-choco-700">{t('step' + (i + 1) + 'Body')}</p>
-                  </details>
-                ))}
-              </div>
-            </section>
-          )}
-          {countdown && <div className="self-center md:justify-self-center"><Countdown target={countdown} label={t(before ? 'untilContest' : 'untilVotingEnds')} /></div>}
-        </div>
-      </main>
-      <footer className="mt-8 text-center text-sm text-choco-500 font-medium">🍩 {t('contest')} {season}</footer>
+          <Chevron className="h-5 w-5 text-choco-500" />
+        </Link>
+      )}
+
+      <footer className="mt-4 text-center text-sm text-choco-500 font-medium">
+        🍩 {t('contest')} {status.season}
+      </footer>
     </Page>
   );
 }
 
-function GuestActions({ phase, registration, me }) {
+function Hero({ status }) {
+  const { t, locale, dir } = useT();
+  const { event, phase } = status;
+  const tag = phase === 'registration' ? t('heroTag') : phase === 'voting' ? t('phaseVotingTag') : null;
+
+  return (
+    <section className="relative pt-2 text-center animate-rise">
+      <div className="relative mx-auto w-24 h-24 mb-2">
+        <div className="absolute inset-3 rounded-full bg-flame-400/40 blur-2xl animate-flicker" aria-hidden />
+        <img
+          src="/logo.png"
+          alt="DOU-NUTS!"
+          width="96"
+          height="96"
+          className="relative w-24 h-24 rounded-3xl border-2 border-choco-900 shadow-sticker-lg rotate-[-4deg]"
+        />
+      </div>
+
+      {tag && (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-glaze-500 text-cream-50 border-2 border-choco-900 px-3 py-1 text-sm font-extrabold shadow-sticker-sm rotate-[2deg]">
+          <span className="h-2 w-2 rounded-full bg-cream-50 animate-pulse" /> {tag}
+        </span>
+      )}
+
+      <h1 className="display text-[38px] mt-2">
+        {dir === 'rtl' ? (event?.title || t('heroTitle')) : `${t('heroTitle')} ${status.season || ''}`.trim()}
+      </h1>
+
+      {(phase === 'registration' || phase === 'pre-contest') && (
+        <p className="mt-2 text-base text-choco-700 leading-snug max-w-sm mx-auto">{t('heroSubtitle')}</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap justify-center gap-2">
+        <Chip icon={CalendarDays}>
+          {formatEventDate(event?.date, locale)} · {formatEventTime(event?.date, locale)}
+        </Chip>
+        {event?.location ? (
+          <Chip icon={MapPin} href={wazeUrl(event.location)} label={t('navigateWaze')}>{event.location}</Chip>
+        ) : (
+          <Chip icon={MapPin}>{t('locationTbd')}</Chip>
+        )}
+      </div>
+
+      {(phase === 'registration' || phase === 'pre-contest') && event?.date && (
+        <div className="mt-4">
+          <Countdown target={event.date} label={t('untilContest')} />
+        </div>
+      )}
+      {phase === 'voting' && status.votingEndsAt && (
+        <div className="mt-4">
+          <Countdown target={status.votingEndsAt} label={t('untilVotingEnds')} />
+        </div>
+      )}
+      {event?.notes && <p className="mt-4 text-choco-700">{event.notes}</p>}
+    </section>
+  );
+}
+
+const wazeUrl = (address) => `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+
+function Chip({ icon: Icon, children, href, label }) {
+  const cls = 'inline-flex items-center gap-1.5 rounded-full border-2 border-choco-900 bg-cream-50 px-3 py-1.5 text-sm font-semibold';
+  const inner = <><Icon className="h-4 w-4 text-flame-600" aria-hidden /> {children}</>;
+  if (!href) return <span className={cls}>{inner}</span>;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" aria-label={`${label}: ${children}`} className={`${cls} underline underline-offset-4 active:translate-y-[2px]`}>
+      {inner}
+    </a>
+  );
+}
+
+function PhaseActions({ status, me, Chevron }) {
   const { t } = useT();
-  const arrow = <ArrowRight className="size-5 rtl:rotate-180" />;
-  const before = phase === 'registration' || phase === 'pre-contest';
-  let heading;
-  let body;
-  let action;
-  if (phase === 'registration' && !me) {
-    heading = t(registration.open ? 'heroTag' : registration.isFull ? 'registrationFull' : 'registrationClosed');
-    if (registration.open) action = <LinkButton to="/register" size="lg" block>{t('registerCta')} {arrow}</LinkButton>;
-  } else if (before && me) {
-    heading = t('yourEntryTicket');
-  } else if (phase === 'pre-contest') {
-    heading = t('phasePreTitle');
-    body = t('phasePreBody');
-  } else if (phase === 'voting') {
-    heading = t(me?.hasVoted ? 'votedTitle' : 'phaseVotingTitle');
-    body = t(me?.hasVoted ? 'votedBody' : 'homeVoteBody');
-    action = <LinkButton to={me ? '/vote' : '/login?next=/vote'} variant="dark" size="lg" block>{t(me?.hasVoted ? 'editSubmitted' : 'voteNow')} {arrow}</LinkButton>;
-  } else if (phase === 'closed') {
-    heading = t('phaseClosedTitle');
-    body = t('phaseClosedBody');
-  } else {
-    heading = t('phaseResultsTitle');
-    action = <LinkButton to="/results" size="lg" variant="dark" block>{t('seeResults')} {arrow}</LinkButton>;
+  const { phase, registration } = status;
+
+  if (phase === 'registration') {
+    return (
+      <>
+        {me ? (
+          <LinkButton to="/me" size="lg" block>{t('myEntryCta')} <Chevron className="h-5 w-5" /></LinkButton>
+        ) : registration.open ? (
+          <LinkButton to="/register" size="lg" block>{t('registerCta')} <Chevron className="h-5 w-5" /></LinkButton>
+        ) : (
+          <Card className="text-center font-bold">{registration.isFull ? t('registrationFull') : t('registrationClosed')}</Card>
+        )}
+        <RegistrationCount registration={registration} />
+      </>
+    );
   }
+
+  if (phase === 'pre-contest') {
+    return (
+      <>
+        <Card className="text-center">
+          <p className="text-xl font-extrabold">{t('phasePreTitle')}</p>
+          <p className="mt-1 text-choco-700">{t('phasePreBody')}</p>
+        </Card>
+        {me ? (
+          <LinkButton to="/me" size="lg" block>{t('myEntryCta')} <Chevron className="h-5 w-5" /></LinkButton>
+        ) : (
+          <LinkButton to="/login" size="lg" variant="secondary" block><KeyRound className="h-5 w-5" /> {t('signInWithCode')}</LinkButton>
+        )}
+      </>
+    );
+  }
+
+  if (phase === 'voting') {
+    return (
+      <>
+        <Card className="text-center bg-glaze-100">
+          <p className="text-2xl font-black">{t('phaseVotingTitle')}</p>
+          <p className="mt-1 text-choco-700">{t('phaseVotingBody')}</p>
+        </Card>
+        <LinkButton to={me ? '/vote' : '/login?next=/vote'} size="lg" variant="glaze" block>
+          🍩 {t('voteNow')} <Chevron className="h-5 w-5" />
+        </LinkButton>
+      </>
+    );
+  }
+
+  if (phase === 'closed') {
+    return (
+      <Card className="text-center">
+        <div className="text-5xl mb-2 animate-wiggle inline-block" aria-hidden>🧮</div>
+        <p className="text-2xl font-black">{t('phaseClosedTitle')}</p>
+        <p className="mt-1 text-choco-700">{t('phaseClosedBody')}</p>
+      </Card>
+    );
+  }
+
   return (
     <>
-      <h2 className="font-black text-2xl md:text-3xl leading-tight">{heading}</h2>
-      {body && <p className="text-choco-700">{body}</p>}
-      {phase === 'registration' && <RegistrationCount registration={registration} />}
-      {action}
-      {me && (
-        <Link to="/me" className="flex items-center gap-3 rounded-2xl border-2 border-choco-900 bg-glaze-100 p-3 hover:bg-glaze-300">
-          <EntryPhoto url={me.entry?.photoUrl} className="size-12 shrink-0" iconSize="size-5" />
-          <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate" dir="auto">{me.coupleName}</p><p className="font-black truncate">{me.entry?.named ? me.entry.name : t('myEntryCta')}</p></div>
-          <NumberBadge size="sm" n={me.entry?.entryNumber} />{arrow}
-        </Link>
-      )}
-      {!me && before && <Link to="/login" className="inline-flex flex-wrap justify-center items-center gap-2 min-h-11 rounded-xl bg-cream-100 px-3 text-sm font-semibold"><KeyRound className="size-4" />{t('haveCode')} <span className="underline font-black">{t('signInWithCode')}</span></Link>}
+      <Card className="text-center bg-dough-100">
+        <Trophy className="h-12 w-12 mx-auto text-dough-600 fill-dough-400" aria-hidden />
+        <p className="text-2xl font-black mt-2">{t('phaseResultsTitle')}</p>
+      </Card>
+      <LinkButton to="/results" size="lg" block>{t('seeResults')} <Chevron className="h-5 w-5" /></LinkButton>
     </>
   );
 }
@@ -118,13 +200,20 @@ function GuestActions({ phase, registration, me }) {
 function RegistrationCount({ registration }) {
   const { t } = useT();
   const { count, maxParticipants } = registration;
-  const left = maxParticipants ? maxParticipants - count : null;
+  const label = count === 0 ? t('registeredCountZero') : count === 1 ? t('registeredCountOne') : t('registeredCount', { n: count });
+  const left = maxParticipants ? Math.max(0, maxParticipants - count) : null;
   return (
-    <p className="flex items-center gap-2 text-sm font-semibold text-choco-700">
-      <Users className="size-5 shrink-0" />
-      <span>{count === 0 ? t('registeredCountZero') : count === 1 ? t('registeredCountOne') : t('registeredCount', { n: count })}
-        {left > 0 && left <= 5 && <> · {t('spotsLeft', { n: left })}</>}
+    <div className="flex items-center justify-center gap-2 text-choco-700 font-semibold">
+      <span className="flex -space-x-2 rtl:space-x-reverse" aria-hidden>
+        {['bg-glaze-400', 'bg-dough-400', 'bg-flame-400'].slice(0, Math.max(1, Math.min(3, count))).map((c) => (
+          <span key={c} className={cx('h-6 w-6 rounded-full border-2 border-choco-900', c)} />
+        ))}
       </span>
-    </p>
+      <span>
+        <Users className="inline h-4 w-4 -mt-0.5 me-1" aria-hidden />
+        {label}
+        {left != null && left > 0 && left <= 5 && <span className="text-glaze-600"> · {t('spotsLeft', { n: left })}</span>}
+      </span>
+    </div>
   );
 }

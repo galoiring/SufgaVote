@@ -72,7 +72,7 @@ export default function Register() {
   };
 
   return (
-    <Page>
+    <Page className="!pb-4">
       <TopBar
         start={<button type="button" onClick={() => navigate('/')} className="h-11 w-11 -ms-2 grid place-items-center rounded-xl hover:bg-choco-900/5" aria-label={t('back')}><Back className="h-6 w-6" /></button>}
         title={t('registerTitle')}
@@ -85,24 +85,24 @@ export default function Register() {
           <LinkButton to="/login" variant="secondary" className="mt-4">{t('signInWithCode')}</LinkButton>
         </Card>
       ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-5 animate-rise">
-          <p className="text-choco-700 text-lg -mt-1">{t('registerSubtitle')}</p>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-3 animate-rise">
+          <p className="text-choco-700 -mt-1">{t('registerSubtitle')}</p>
 
-          <Card className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-3 !p-4">
             <Field id="partner1" label={t('partner1')} error={errors.partner1}>
-              <TextInput id="partner1" ref={refs.partner1} value={form.partner1} onChange={set('partner1')} placeholder={t('partnerPlaceholder1')} autoComplete="given-name" maxLength={40} invalid={!!errors.partner1} enterKeyHint="next" />
+              <TextInput id="partner1" ref={refs.partner1} value={form.partner1} onChange={set('partner1')} placeholder={t('partnerPlaceholder1')} autoComplete="given-name" maxLength={40} invalid={!!errors.partner1} className="!h-12" enterKeyHint="next" />
             </Field>
             <Field id="partner2" label={t('partner2')} error={errors.partner2}>
-              <TextInput id="partner2" ref={refs.partner2} value={form.partner2} onChange={set('partner2')} placeholder={t('partnerPlaceholder2')} autoComplete="off" maxLength={40} invalid={!!errors.partner2} enterKeyHint="next" />
+              <TextInput id="partner2" ref={refs.partner2} value={form.partner2} onChange={set('partner2')} placeholder={t('partnerPlaceholder2')} autoComplete="off" maxLength={40} invalid={!!errors.partner2} className="!h-12" enterKeyHint="next" />
             </Field>
           </Card>
 
-          <Card className="flex flex-col gap-4 bg-glaze-100">
+          <Card className="flex flex-col gap-3 !p-4 bg-glaze-100">
             <Field id="sufganiaName" label={`🍩 ${t('sufganiaName')}`} hint={t('sufganiaHint')} optional>
-              <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} />
+              <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} className="!h-12" />
             </Field>
             <Field id="description" label={t('description')} optional>
-              <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={3} />
+              <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={2} className="!min-h-[64px]" />
             </Field>
           </Card>
 
@@ -112,7 +112,7 @@ export default function Register() {
             <Button type="submit" size="lg" block loading={submitting}>
               {submitting ? t('registering') : t('submitRegistration')}
             </Button>
-            <p className="text-center text-sm mt-3 text-choco-700">
+            <p className="text-center text-sm mt-2 text-choco-700">
               {t('haveCode')} <Link to="/login" className="font-bold underline underline-offset-4">{t('signInWithCode')}</Link>
             </p>
           </div>
