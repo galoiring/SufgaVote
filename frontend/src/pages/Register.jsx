@@ -3,12 +3,11 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../lib/api';
-import { resizeImage } from '../lib/image';
 import { burst } from '../lib/confetti';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  Button, Card, Field, FullScreenLoader, LangToggle, LinkButton, Page, PhotoPicker, TextArea, TextInput, TopBar,
+  Button, Card, Field, FullScreenLoader, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
 } from '../components/ui';
 import CodeCard from '../components/CodeCard';
 
@@ -17,7 +16,6 @@ export default function Register() {
   const { status, me, signIn, refreshStatus } = useApp();
   const navigate = useNavigate();
   const [form, setForm] = useState({ partner1: '', partner2: '', sufganiaName: '', description: '' });
-  const [photo, setPhoto] = useState(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,13 +51,12 @@ export default function Register() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      const file = photo ? await resizeImage(photo) : null;
       const res = await api.register({
         partner1: form.partner1.trim(),
         partner2: form.partner2.trim(),
         sufganiaName: form.sufganiaName.trim(),
         description: form.description.trim(),
-      }, file);
+      });
       signIn(res.token, res.user);
       refreshStatus();
       setDone(res.user);
@@ -106,9 +103,6 @@ export default function Register() {
             </Field>
             <Field id="description" label={t('description')} optional>
               <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={3} />
-            </Field>
-            <Field label={t('photo')} hint={t('photoHint')} optional>
-              <PhotoPicker value={photo} onChange={setPhoto} />
             </Field>
           </Card>
 

@@ -81,7 +81,7 @@ function Hero({ status }) {
       )}
 
       <h1 className="display text-[44px] mt-3">
-        {event?.title || t('heroTitle')}
+        {dir === 'rtl' ? (event?.title || t('heroTitle')) : `${t('heroTitle')} ${status.season || ''}`.trim()}
       </h1>
 
       {(phase === 'registration' || phase === 'pre-contest') && (
