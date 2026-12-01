@@ -16,6 +16,7 @@ import api from '../lib/api';
 import { celebrate } from '../lib/confetti';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
+import Awards from '../components/Awards';
 import {
   Button, CATEGORIES, CATEGORY_STYLE, Card, CategoryBadge, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
   LangToggle, LinkButton, Logo, NumberBadge, Page, Sheet, TextArea, TopBar, cx,
@@ -540,6 +541,8 @@ function Done({ rankings, entriesById, votingEndsAt, onChange }) {
             );
           })}
         </div>
+
+        <Awards />
 
         <Button variant="secondary" size="lg" block onClick={onChange}>
           <Pencil className="h-4 w-4" /> {t('changeVote')}

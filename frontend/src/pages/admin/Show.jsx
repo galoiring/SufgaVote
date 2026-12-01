@@ -16,13 +16,15 @@ export default function Show() {
   const { t } = useT();
   const [settings, setSettings] = useState(null);
   const [results, setResults] = useState(null);
+  const [awards, setAwards] = useState([]);
   const [revealStep, setRevealStep] = useState(-1);
 
   const load = useCallback(async () => {
     try {
-      const [s, r] = await Promise.all([api.admin.settings(), api.admin.results()]);
+      const [s, r, a] = await Promise.all([api.admin.settings(), api.admin.results(), api.admin.awards().catch(() => ({ data: [] }))]);
       setSettings(s.data);
       setResults(r.data);
+      setAwards(a.data);
     } catch { /* keep last state */ }
   }, []);
 
@@ -32,7 +34,7 @@ export default function Show() {
     return () => clearInterval(id);
   }, [load]);
 
-  const steps = useMemo(() => buildSteps(results), [results]);
+  const steps = useMemo(() => buildSteps(results, awards), [results, awards]);
   const canReveal = settings && ['closed', 'results'].includes(settings.phase) && steps.length > 0;
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function Show() {
   useEffect(() => {
     const step = steps[revealStep];
     if (step?.type === 'place' && step.place === 1) celebrate(4000);
-    else if (step?.type === 'category') celebrate(900);
+    else if (step?.type === 'category' || step?.type === 'award') celebrate(900);
   }, [revealStep, steps]);
 
   if (!tokens.admin) return <Navigate to="/admin" replace />;
@@ -84,12 +86,14 @@ export default function Show() {
   );
 }
 
-function buildSteps(results) {
+function buildSteps(results, awards = []) {
   if (!results?.rankings?.length) return [];
   const { rankings, categoryWinners } = results;
   const byId = Object.fromEntries(rankings.map((r) => [r.id, r]));
   const steps = [{ type: 'intro' }];
   CATEGORIES.forEach((c) => steps.push({ type: 'category', category: c, winners: (categoryWinners[c] || []).map((id) => byId[id]).filter(Boolean) }));
+  // Fun awards come after the category winners; titles nobody voted for are skipped
+  awards.filter((a) => a.winners.length).forEach((a) => steps.push({ type: 'award', key: a.key, winners: a.winners }));
   const rest = rankings.filter((r) => r.rank > 3);
   if (rest.length) steps.push({ type: 'rest', entries: rest });
   [3, 2, 1].forEach((place) => {
@@ -208,6 +212,26 @@ function Reveal({ step, index, total }) {
               <Photo r={w} className="h-[40vh] w-[40vh] rounded-[4vh]" />
               <Big className="text-[7vh] mt-[2vh]">{w.name}</Big>
               <p className="text-[3.6vh] font-bold text-dough-300 mt-1">{w.couple?.coupleName}</p>
+            </div>
+          ))}
+        </div>
+        {footer}
+      </div>
+    );
+  }
+
+  if (step.type === 'award') {
+    return (
+      <div key={`a-${step.key}`} className="min-h-[100dvh] flex flex-col items-center justify-center gap-[3vh] p-10 text-center">
+        <p className="text-[3.4vh] font-black text-dough-300 animate-rise">{t('awardsResultsTitle')}</p>
+        <Big className="text-[8vh] animate-pop-in">{t(`award_${step.key}`)}</Big>
+        <div className="flex gap-[4vw] justify-center">
+          {step.winners.map((w) => (
+            <div key={w.id} className="flex flex-col items-center animate-pop-in" style={{ animationDelay: '600ms' }}>
+              <Photo r={w} className="h-[34vh] w-[34vh] rounded-[4vh]" />
+              <Big className="text-[6vh] mt-[2vh]" >{w.name}</Big>
+              <p className="text-[3.4vh] font-bold text-dough-300 mt-1">{w.couple?.coupleName}</p>
+              <p className="text-[2.4vh] font-semibold text-cream-300/70 mt-1">{t('awardsVotes', { n: w.votes })}</p>
             </div>
           ))}
         </div>

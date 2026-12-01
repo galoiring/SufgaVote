@@ -8,7 +8,7 @@ const activitySchema = new mongoose.Schema(
       required: true,
       enum: [
         'vote', 'comment', 'couple_created', 'couple_registered', 'couple_deleted',
-        'sufgania_created', 'entry_updated', 'photo_uploaded', 'phase_changed', 'trash_talk',
+        'sufgania_created', 'entry_updated', 'photo_uploaded', 'phase_changed', 'trash_talk', 'award_picks',
         // legacy
         'voting_opened', 'voting_closed', 'results_published',
       ],

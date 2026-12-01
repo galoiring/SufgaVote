@@ -88,6 +88,8 @@ export const api = {
   updateMe: (fields) => request('PUT', '/me', { body: fields }),
   uploadMyPhoto: (file) => request('POST', '/me/photo', { form: toForm({}, file) }),
 
+  awards: () => request('GET', '/awards'),
+  saveAwards: (picks) => request('PUT', '/awards', { body: { picks } }),
   trashTalk: () => request('GET', '/trash-talk'),
   sendTrashTalk: (body) => request('POST', '/trash-talk', { body }),
 
@@ -107,6 +109,7 @@ export const api = {
     settings: () => request('GET', '/admin/settings', { auth: 'admin' }),
     updateSettings: (data) => request('PUT', '/admin/settings', { body: data, auth: 'admin' }),
     activities: () => request('GET', '/admin/activities?limit=150', { auth: 'admin' }),
+    awards: () => request('GET', '/admin/awards', { auth: 'admin' }),
     trashTalk: () => request('GET', '/admin/trash-talk', { auth: 'admin' }),
     deleteTrashTalk: (id) => request('DELETE', `/admin/trash-talk/${id}`, { auth: 'admin' }),
   },
