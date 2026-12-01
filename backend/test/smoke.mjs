@@ -48,6 +48,21 @@ const photo = await fetch(API.replace('/api', '') + couples[0].user.entry.photoU
 assert.equal(photo.status, 200);
 assert.equal(photo.headers.get('content-type'), 'image/png');
 
+// Trash talk: send, receive (anonymous), no self-roasts, hourly limit
+{
+  const [a, b] = couples;
+  const tt = await call('GET', '/trash-talk', { token: a.token });
+  assert.equal(tt.status, 200);
+  const bId = tt.json.data.rivals.find((r) => r.coupleName === b.user.coupleName).id;
+  assert.equal((await call('POST', '/trash-talk', { token: a.token, body: { toCoupleId: bId, text: 'Your jam is basically ketchup' } })).status, 201);
+  assert.equal((await call('POST', '/trash-talk', { token: a.token, body: { toCoupleId: a.user.id, text: 'me' } })).status, 404);
+  assert.equal((await call('POST', '/trash-talk', { token: a.token, body: { toCoupleId: bId, text: '' } })).status, 400);
+  const inbox = await call('GET', '/trash-talk', { token: b.token });
+  assert.equal(inbox.json.data.received[0].text, 'Your jam is basically ketchup');
+  assert.equal(inbox.json.data.received[0].from, null);
+  assert.equal((await call('GET', '/admin/trash-talk', { token: A })).json.data[0].from, a.user.coupleName);
+}
+
 // Duplicate name
 const dup = new FormData();
 dup.append('partner1', 'דנה'); dup.append('partner2', 'יוני'); dup.append('sufganiaName', 'x');

@@ -66,6 +66,25 @@ const he = {
   seeResults: 'לתוצאות',
   eventWhen: 'מתי',
   eventWhere: 'איפה',
+  trashTitle: 'טראש טוק 🔥',
+  trashSubtitle: 'שלחו למתחרים הודעה קטנה וחצופה (בצחוק, כן?)',
+  trashInbox: 'מה אמרו עליכם',
+  trashEmpty: 'עדיין שקט… חשודים בפחד.',
+  trashFromAnon: 'מישהו מהמתחרים',
+  trashSend: 'שלחו טראש טוק',
+  trashPick: 'מי הקורבן?',
+  trashWrite: 'ההודעה (עד 140 תווים)',
+  trashAnon: 'שליחה בעילום שם',
+  trashSendBtn: 'שלח!',
+  trashSent: 'נשלח! הם כבר מרגישים את זה 😈',
+  trashLeft: 'נשארו לכם {n} הודעות בשעה הקרובה',
+  trashClosed: 'הטראש טוק נסגר. עכשיו מדברים בסופגניות.',
+  trashNoRivals: 'עוד אין מתחרים לצקצק עליהם.',
+  trashIdea1: 'הסופגניה שלכם נראית כמו כרית ישיבה',
+  trashIdea2: 'ריבה? זה נראה כמו קטשופ',
+  trashIdea3: 'אנחנו כבר מכינים מקום על המדף לגביע',
+  errTrashLimit: 'לאט לאט, אלופים. נסו שוב עוד קצת.',
+  errTrashClosed: 'הטראש טוק סגור כרגע',
   locationTbd: 'פרטים בקרוב',
   navigateWaze: 'ניווט עם Waze',
 
@@ -279,6 +298,25 @@ const en = {
   seeResults: 'See results',
   eventWhen: 'When',
   eventWhere: 'Where',
+  trashTitle: 'Trash talk 🔥',
+  trashSubtitle: 'Send a rival a little taunt (all in good fun).',
+  trashInbox: 'What they said about you',
+  trashEmpty: 'Quiet so far… suspiciously scared.',
+  trashFromAnon: 'A fellow contestant',
+  trashSend: 'Send trash talk',
+  trashPick: 'Pick your victim',
+  trashWrite: 'Your message (up to 140 characters)',
+  trashAnon: 'Send anonymously',
+  trashSendBtn: 'Send it!',
+  trashSent: 'Sent! They can feel it already 😈',
+  trashLeft: '{n} messages left this hour',
+  trashClosed: 'Trash talk is closed. Let the pastries do the talking.',
+  trashNoRivals: 'No rivals to taunt yet.',
+  trashIdea1: 'Your sufgania looks like a seat cushion',
+  trashIdea2: 'Jam? That looks like ketchup',
+  trashIdea3: 'We already cleared a shelf for the trophy',
+  errTrashLimit: 'Easy, champ. Try again in a bit.',
+  errTrashClosed: 'Trash talk is closed right now',
   locationTbd: 'Details soon',
   navigateWaze: 'Navigate with Waze',
 
@@ -471,6 +509,8 @@ export function errorMessage(t, err) {
     case 'REGISTRATION_FULL': return t('errRegistrationFull');
     case 'INCOMPLETE': return t('errIncomplete');
     case 'VOTING_CLOSED': return t('errVotingClosed');
+    case 'TRASH_TALK_LIMIT': return t('errTrashLimit');
+    case 'TRASH_TALK_CLOSED': return t('errTrashClosed');
     case 'ENTRIES_LOCKED': return t('entryLocked');
     case 'UPLOAD_ERROR': return /large/i.test(err.message) ? t('errPhotoTooLarge') : err.message;
     default: return err.message && err.status && err.status < 500 ? err.message : t('genericError');

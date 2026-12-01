@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import config from './environment.js';
-import { Couple, Sufgania, Vote, Comment, Settings, Activity, Photo } from '../models/index.js';
+import { Couple, Sufgania, Vote, Comment, Settings, Activity, Photo, TrashTalk } from '../models/index.js';
 
 /**
  * One-time, idempotent data migrations.
@@ -40,7 +40,7 @@ const migrate = async () => {
     await settings.save();
   }
 
-  for (const Model of [Couple, Sufgania, Vote, Comment, Settings, Activity, Photo]) {
+  for (const Model of [Couple, Sufgania, Vote, Comment, Settings, Activity, Photo, TrashTalk]) {
     await Model.syncIndexes();
   }
 };

@@ -88,6 +88,9 @@ export const api = {
   updateMe: (fields) => request('PUT', '/me', { body: fields }),
   uploadMyPhoto: (file) => request('POST', '/me/photo', { form: toForm({}, file) }),
 
+  trashTalk: () => request('GET', '/trash-talk'),
+  sendTrashTalk: (body) => request('POST', '/trash-talk', { body }),
+
   voting: () => request('GET', '/voting'),
   submitBallot: (ballot) => request('POST', '/voting/ballot', { body: ballot }),
 
@@ -103,7 +106,9 @@ export const api = {
     comments: () => request('GET', '/admin/comments', { auth: 'admin' }),
     settings: () => request('GET', '/admin/settings', { auth: 'admin' }),
     updateSettings: (data) => request('PUT', '/admin/settings', { body: data, auth: 'admin' }),
-    activities: () => request('GET', '/admin/activities?limit=40', { auth: 'admin' }),
+    activities: () => request('GET', '/admin/activities?limit=150', { auth: 'admin' }),
+    trashTalk: () => request('GET', '/admin/trash-talk', { auth: 'admin' }),
+    deleteTrashTalk: (id) => request('DELETE', `/admin/trash-talk/${id}`, { auth: 'admin' }),
   },
 };
 
