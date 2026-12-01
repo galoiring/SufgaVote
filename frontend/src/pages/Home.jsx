@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { useT } from '../lib/i18n';
 import { formatEventDate, formatEventTime } from '../lib/format';
 import {
-  Card, CATEGORIES, CategoryBadge, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
+  Card, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
   LangToggle, LinkButton, Page, TopBar, cx,
 } from '../components/ui';
 
@@ -48,8 +48,6 @@ export default function Home() {
           <Chevron className="h-5 w-5 text-choco-500" />
         </Link>
       )}
-
-      {(status.phase === 'registration' || status.phase === 'pre-contest') && <HowItWorks />}
 
       <footer className="mt-10 text-center text-sm text-choco-500 font-medium">
         🍩 {t('contest')} {status.season}
@@ -208,43 +206,5 @@ function RegistrationCount({ registration }) {
         {left != null && left > 0 && left <= 5 && <span className="text-glaze-600"> · {t('spotsLeft', { n: left })}</span>}
       </span>
     </div>
-  );
-}
-
-function HowItWorks() {
-  const { t } = useT();
-  const steps = [
-    { emoji: '📝', title: t('step1Title'), body: t('step1Body'), color: 'bg-glaze-100' },
-    { emoji: '👩‍🍳', title: t('step2Title'), body: t('step2Body'), color: 'bg-dough-100' },
-    { emoji: '🗳️', title: t('step3Title'), body: t('step3Body'), color: 'bg-flame-100' },
-  ];
-  return (
-    <section className="mt-10">
-      <h2 className="text-2xl font-black mb-4 text-center">{t('howItWorks')}</h2>
-      <ol className="flex flex-col gap-3">
-        {steps.map((s, i) => (
-          <li key={s.title} className={cx('sticker p-4 flex gap-4 items-start', s.color)}>
-            <span className="relative text-3xl leading-none mt-1" aria-hidden>
-              {s.emoji}
-              <span className="absolute -bottom-2 -end-2 h-5 w-5 rounded-full bg-choco-900 text-cream-50 text-[11px] font-black grid place-items-center">{i + 1}</span>
-            </span>
-            <div>
-              <h3 className="font-extrabold text-lg">{s.title}</h3>
-              <p className="text-choco-700 leading-snug">{s.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <h2 className="text-xl font-black mt-8 mb-3 text-center">{t('categoriesTitle')}</h2>
-      <div className="grid grid-cols-3 gap-2">
-        {CATEGORIES.map((c) => (
-          <div key={c} className="sticker p-3 flex flex-col items-center gap-2 text-center">
-            <CategoryBadge category={c} size="lg" />
-            <span className="font-extrabold">{t(`cat_${c}`)}</span>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
