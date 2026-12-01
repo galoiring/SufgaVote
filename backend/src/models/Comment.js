@@ -2,30 +2,28 @@ import mongoose from 'mongoose';
 
 const commentSchema = new mongoose.Schema(
   {
+    season: { type: String, required: true, index: true },
     voterCoupleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Couple',
-      required: [true, 'Voter couple ID is required'],
+      required: true,
     },
     sufganiaId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Sufgania',
-      required: [true, 'Sufgania ID is required'],
+      required: true,
     },
     commentText: {
       type: String,
-      required: [true, 'Comment text is required'],
-      maxlength: [500, 'Comment cannot exceed 500 characters'],
-      minlength: [1, 'Comment cannot be empty'],
+      required: true,
+      maxlength: 500,
+      minlength: 1,
       trim: true,
     },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-// Virtual for voter relationship
 commentSchema.virtual('voter', {
   ref: 'Couple',
   localField: 'voterCoupleId',
@@ -33,7 +31,6 @@ commentSchema.virtual('voter', {
   justOne: true,
 });
 
-// Virtual for sufgania relationship
 commentSchema.virtual('sufgania', {
   ref: 'Sufgania',
   localField: 'sufganiaId',
@@ -41,14 +38,7 @@ commentSchema.virtual('sufgania', {
   justOne: true,
 });
 
-// Compound unique index - one comment per couple per sufgania
-commentSchema.index(
-  { voterCoupleId: 1, sufganiaId: 1 },
-  { unique: true }
-);
-
-// Additional indexes
-commentSchema.index({ voterCoupleId: 1 });
+commentSchema.index({ voterCoupleId: 1, sufganiaId: 1 }, { unique: true });
 commentSchema.index({ sufganiaId: 1 });
 
 const Comment = mongoose.model('Comment', commentSchema);

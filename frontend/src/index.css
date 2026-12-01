@@ -3,308 +3,47 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-      sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    background: #152032;
-    color: #ffffff;
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
-
-  code {
-    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-      monospace;
+  body {
+    @apply bg-cream-100 text-choco-900 font-sans antialiased;
+    min-height: 100dvh;
+  }
+  ::selection { @apply bg-glaze-300 text-choco-900; }
+  :focus-visible { @apply outline-none ring-4 ring-flame-300/70 ring-offset-2 ring-offset-cream-100; }
+  input, textarea, select, button { font: inherit; }
+  /* iOS zooms into inputs with font-size < 16px */
+  input, textarea, select { font-size: max(16px, 1em); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   }
 }
 
 @layer components {
-  /* Container */
-  .container-narrow {
-    @apply max-w-md mx-auto px-4;
+  .sticker {
+    @apply bg-cream-50 border-2 border-choco-900 rounded-3xl shadow-sticker;
   }
-
-  /* Card */
-  .card {
-    @apply bg-white/10 backdrop-blur-md rounded-lg p-6 shadow-lg border border-white/20;
+  .display {
+    @apply font-black tracking-tight leading-[0.95];
   }
-
-  /* Buttons */
-  .btn {
-    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  .sprinkles {
+    background-image:
+      radial-gradient(circle at 12% 18%, theme('colors.glaze.400') 0 3px, transparent 3.5px),
+      radial-gradient(circle at 82% 12%, theme('colors.dough.400') 0 3px, transparent 3.5px),
+      radial-gradient(circle at 70% 64%, theme('colors.flame.400') 0 3px, transparent 3.5px),
+      radial-gradient(circle at 26% 78%, theme('colors.mint.500') 0 2.5px, transparent 3px),
+      radial-gradient(circle at 50% 40%, theme('colors.glaze.300') 0 2px, transparent 2.5px),
+      radial-gradient(circle at 92% 88%, theme('colors.glaze.500') 0 2.5px, transparent 3px);
+    background-size: 220px 220px;
   }
-
-  .btn-primary {
-    @apply bg-blue-600 hover:bg-blue-700 text-white;
-  }
-
-  .btn-secondary {
-    @apply bg-purple-600 hover:bg-purple-700 text-white;
-  }
-
-  .btn-outline {
-    @apply bg-transparent hover:bg-white/10 text-white border border-white/30;
-  }
-
-  .btn-full {
-    @apply w-full;
-  }
-
-  /* Form */
-  .form-group {
-    @apply mb-4;
-  }
-
-  .form-group label {
-    @apply block text-sm font-medium mb-2 text-gray-200;
-  }
-
-  .form-group input,
-  .form-group select,
-  .form-group textarea {
-    @apply w-full px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent;
-  }
-
-  .form-group small {
-    @apply text-gray-400 text-sm;
-  }
-
-  /* Alerts */
-  .alert {
-    @apply p-4 rounded-lg mb-4;
-  }
-
-  .alert-error {
-    @apply bg-red-500/20 border border-red-500/50 text-red-200;
-  }
-
-  .alert-success {
-    @apply bg-green-500/20 border border-green-500/50 text-green-200;
-  }
-
-  .alert-info {
-    @apply bg-blue-500/20 border border-blue-500/50 text-blue-200;
-  }
-
-  /* Navbar */
-  .navbar {
-    @apply bg-white/10 backdrop-blur-md border-b border-white/20 px-4 py-3;
-  }
-
-  .navbar-content {
-    @apply max-w-7xl mx-auto flex justify-between items-center;
-  }
-
-  .navbar-title {
-    @apply text-xl font-bold;
-  }
-
-  .navbar-user {
-    @apply flex items-center gap-4;
-  }
-
-  .navbar-logout {
-    @apply px-4 py-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-500/50 transition-colors;
-  }
-
-  /* Loading */
-  .loading {
-    @apply flex items-center justify-center min-h-screen;
-  }
-
-  .spinner {
-    @apply w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin;
-  }
-
-  /* Button sizes */
-  .btn-sm {
-    @apply px-3 py-1.5 text-sm;
-  }
-
-  /* Flex utilities */
-  .flex-between {
-    @apply flex justify-between items-center;
-  }
-
-  /* Custom scrollbar */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 10px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.3);
-  }
+  .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
-/* Custom Animations */
-@keyframes float {
-  0%, 100% {
-    transform: translateY(100vh) rotate(0deg);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.3;
-  }
-  90% {
-    opacity: 0.3;
-  }
-  100% {
-    transform: translateY(-100px) rotate(360deg);
-    opacity: 0;
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes gradient-x {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes glow-blue {
-  0%, 100% {
-    box-shadow: 0 0 10px #3b82f688;
-  }
-  50% {
-    box-shadow: 0 0 20px #3b82f6cc, 0 0 30px #3b82f688;
-  }
-}
-
-@keyframes glow-pink {
-  0%, 100% {
-    box-shadow: 0 0 10px #ec4899aa;
-  }
-  50% {
-    box-shadow: 0 0 20px #ec4899dd, 0 0 30px #ec4899aa;
-  }
-}
-
-@keyframes glow-amber {
-  0%, 100% {
-    box-shadow: 0 0 10px #f59e0baa;
-  }
-  50% {
-    box-shadow: 0 0 20px #f59e0bdd, 0 0 30px #f59e0baa;
-  }
-}
-
-@keyframes pulse-gold {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(251, 191, 36, 0);
-  }
-}
-
-@keyframes wiggle {
-  0%, 100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(3deg);
-  }
-}
-
-.animate-float {
-  animation: float linear infinite;
-}
-
-.animate-shimmer {
-  animation: shimmer 3s infinite;
-}
-
-.animate-gradient-x {
-  background-size: 200% 100%;
-  animation: gradient-x 3s ease infinite;
-}
-
-.animate-glow-blue {
-  animation: glow-blue 2s ease-in-out infinite;
-}
-
-.animate-glow-pink {
-  animation: glow-pink 2s ease-in-out infinite;
-}
-
-.animate-glow-amber {
-  animation: glow-amber 2s ease-in-out infinite;
-}
-
-.animate-pulse-gold {
-  animation: pulse-gold 2s ease-in-out infinite;
-}
-
-.animate-pulse-slow {
-  animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.animate-bounce-slow {
-  animation: bounce 2s infinite;
-}
-
-.animate-spin-slow {
-  animation: spin 3s linear infinite;
-}
-
-.animate-wiggle {
-  animation: wiggle 1s ease-in-out infinite;
-}
-
-/* Chrismukkah Theme Additions */
-@keyframes snow-fall {
-  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
-}
-
-.animate-snow-fall {
-  animation: snow-fall linear infinite;
-}
-
-/* Candy Cane Stripe Pattern for the Button */
-.bg-candy-stripe {
-  background: repeating-linear-gradient(
-    45deg,
-    #dc2626,
-    #dc2626 10px,
-    #ffffff 10px,
-    #ffffff 20px
-  );
-}
-
-/* Snowcap effect for the button */
-.snow-cap::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 8px;
-  background: white;
-  opacity: 0.6;
-  border-radius: 12px 12px 4px 4px;
-  filter: blur(1px);
+@media print {
+  body { background: white !important; }
+  .no-print { display: none !important; }
 }

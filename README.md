@@ -1,286 +1,57 @@
-# 🍩 SufgaVote - Sufganiot Contest Voting System
+# 🍩 SufgaVote
 
-A complete mobile-first web application for managing and voting in sufganiot (jelly donut) competitions. Perfect for Hanukkah parties, baking contests, and fun community events!
+Registration, voting and a live results show for our annual sufganiot contest.
+Mobile first, Hebrew (RTL) by default with an English toggle.
 
-![Status](https://img.shields.io/badge/status-production--ready-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
+**2026 contest: Sunday 13.12.2026**
 
-## ✨ Features
+## How the contest runs
 
-### 👨‍💼 Admin Panel (Desktop-Optimized)
-- **Couple Management**: Add couples and auto-generate secure login codes
-- **Sufgania Management**: Add entries with creative names and upload photos
-- **Real-time Results**: View live rankings and voting progress
-- **Control Panel**: Open/close voting and publish/unpublish results
-- **Comments Viewer**: See all feedback from participants
+The admin moves the contest through five phases (Admin → phase bar):
 
-### 📱 Voting Interface (Mobile-First)
-- **Drag & Drop Ranking**: Beautiful, intuitive ranking system
-- **Three Categories**: Rate on Taste, Creativity, and Presentation
-- **Comments System**: Leave feedback on each entry (max 500 chars)
-- **Photo Gallery**: View all sufganiot entries
-- **Self-Voting Prevention**: Automatic blocking of voting for your own sufgania
-- **Results Viewing**: See final rankings when admin publishes them
+| Phase | What couples see |
+|---|---|
+| 📝 Registration | Landing page with countdown and a sign-up form. Each couple gets a personal 6-character code. They can edit their entry and add a photo. |
+| 🍳 Pre-contest | Registration closed. Registered couples can still edit and upload a photo. |
+| 🗳️ Voting | Blind ballot (entry numbers, no couple names). Couples rank every other sufgania in Taste, Creativity and Presentation, then submit once. They can change their vote until it closes. |
+| 🔒 Closed | "Counting votes". Admin can run the reveal on the TV. |
+| 🏆 Results | Podium, category winners, full ranking and anonymous comments for everyone. |
 
-### 🔒 Security & Quality
-- JWT authentication with secure tokens
-- Input validation and sanitization
-- SQL injection prevention via ORM
-- File upload restrictions (images only, 5MB max)
-- CORS configuration
-- Password hashing for admin accounts
+Contest-night tools (Admin → Overview):
+- **Table cards** (`/admin/cards`): printable A4 cards with each sufgania's number and a QR code to the site.
+- **Presenter mode** (`/show`): for the TV. Shows a QR code and live "X/Y voted" during voting, then a step-by-step results reveal (Space / click to advance).
+- **Shuffle numbers**: re-assigns entry numbers randomly so they don't reveal registration order.
 
-## 🚀 Quick Start
+### Scoring
+For every ballot, 1st place = 10 points and last place = 0, linear in between, so every ballot carries the same weight.
+Each category score is the **average** over the votes an entry received, so couples who don't vote gain nothing.
+Total = sum of the three categories (max 30). Ties are broken by number of 1st-place votes, then by taste.
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) v18+
-- [PostgreSQL](https://www.postgresql.org/) v12+
-- npm (comes with Node.js)
+## Development
 
-### 5-Minute Setup
+Requirements: Node 20+.
 
 ```bash
-# 1. Clone the repository
-git clone <your-repo-url>
-cd SufgaVote
+# API with an in-memory MongoDB (no install needed, data resets on restart)
+cd backend && npm install && npm run dev:memory
 
-# 2. Install dependencies
-cd backend && npm install
-cd ../frontend && npm install
-
-# 3. Create PostgreSQL database
-createdb sufgavote
-
-# 4. Configure environment
-cd backend
-cp .env.example .env
-# Edit .env with your database credentials
-
-cd ../frontend
-cp .env.example .env
-# Default settings work for local development
-
-# 5. Start the application
-# Terminal 1 - Backend
-cd backend
-npm run dev
-
-# Terminal 2 - Frontend
-cd frontend
-npm start
-
-# 6. Open your browser
-# http://localhost:3000
+# Web app (http://localhost:5173)
+cd frontend && npm install && npm run dev
 ```
 
-**First login:** Use admin password from `backend/.env` (default: `admin123`)
-
-📖 **Detailed setup guide:** See [GETTING_STARTED.md](GETTING_STARTED.md)
-
-## 📁 Project Structure
-
-```
-SufgaVote/
-├── backend/                    # Node.js + Express API
-│   ├── src/
-│   │   ├── config/            # Database & environment config
-│   │   ├── controllers/       # Request handlers
-│   │   ├── middleware/        # Auth, validation, file upload
-│   │   ├── models/            # Sequelize models (PostgreSQL)
-│   │   ├── routes/            # API endpoints
-│   │   ├── services/          # Business logic (ranking, voting)
-│   │   ├── utils/             # Helper functions
-│   │   └── server.js          # Main server file
-│   ├── uploads/               # Uploaded photos
-│   └── package.json
-│
-├── frontend/                  # React SPA
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── admin/        # Admin dashboard
-│   │   │   ├── voting/       # Voting interface
-│   │   │   └── common/       # Shared components
-│   │   ├── contexts/         # React Context (Auth)
-│   │   ├── services/         # API integration
-│   │   └── styles/           # CSS (mobile-first)
-│   └── package.json
-│
-├── DESIGN.md                 # Complete architecture documentation
-├── GETTING_STARTED.md        # Detailed setup guide
-├── DEPLOYMENT.md             # Production deployment guide
-├── PROJECT_SUMMARY.md        # Project overview & status
-└── README.md                 # This file
-```
-
-## 🛠 Tech Stack
-
-### Backend
-- **Runtime**: Node.js
-- **Framework**: Express.js
-- **Database**: PostgreSQL with Sequelize ORM
-- **Authentication**: JWT (JSON Web Tokens)
-- **File Upload**: Multer
-- **Validation**: express-validator
-
-### Frontend
-- **Framework**: React 18
-- **Routing**: React Router v6
-- **HTTP Client**: Axios
-- **Drag & Drop**: @hello-pangea/dnd
-- **State Management**: React Context API
-- **Styling**: Custom CSS with mobile-first design
-
-## 📊 How It Works
-
-1. **Admin Setup**
-   - Create couples (each gets a unique login code)
-   - Add sufganiot with names and photos
-   - Open voting when ready
-
-2. **Couples Vote**
-   - Login with their code
-   - See all sufganiot except their own
-   - Drag to rank in 3 categories
-   - Add optional comments
-   - Submit votes
-
-3. **View Results**
-   - Admin sees real-time results
-   - Admin publishes results when voting closes
-   - Couples see final rankings
-
-## 🌐 Deployment
-
-Ready to deploy to production? Choose your platform:
-
-- **Railway** (Recommended - Free tier) - [Guide](DEPLOYMENT.md#option-1-railway-recommended---easiest)
-- **Heroku** - [Guide](DEPLOYMENT.md#option-2-heroku)
-- **Render** - [Guide](DEPLOYMENT.md#option-3-render)
-- **DigitalOcean** - [Guide](DEPLOYMENT.md#option-4-digitalocean-app-platform)
-- **Custom VPS** - [Guide](DEPLOYMENT.md#option-5-custom-vps-advanced)
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed instructions.
-
-## 📖 Documentation
-
-| Document | Description |
-|----------|-------------|
-| [DESIGN.md](DESIGN.md) | Complete architecture, database schema, API specs |
-| [GETTING_STARTED.md](GETTING_STARTED.md) | Step-by-step local setup guide |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Production deployment for all platforms |
-| [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | What's built and what's next |
-| [backend/README.md](backend/README.md) | Backend API documentation |
-
-## 🎯 API Endpoints
-
-### Authentication
-- `POST /api/auth/admin/login` - Admin login
-- `POST /api/auth/couple/login` - Couple login
-
-### Admin (requires admin token)
-- `GET /api/admin/couples` - List all couples
-- `POST /api/admin/couples` - Create couple
-- `GET /api/admin/sufganiot` - List all sufganiot
-- `POST /api/admin/sufganiot` - Create sufgania
-- `POST /api/admin/sufganiot/:id/photo` - Upload photo
-- `GET /api/admin/results` - View results
-- `POST /api/admin/voting/open` - Open voting
-- `POST /api/admin/results/publish` - Publish results
-
-### Voting (requires couple token)
-- `GET /api/voting/sufganiot` - Get votable sufganiot
-- `POST /api/voting/rankings` - Submit rankings
-- `POST /api/voting/comments` - Add comment
-
-### Results
-- `GET /api/results` - Get published results
-- `GET /api/results/gallery` - Photo gallery
-
-Full API docs: [backend/README.md](backend/README.md)
-
-## 🧪 Testing
-
-Before your event:
-```bash
-# 1. Create test data
-- Add 3 couples
-- Add 3 sufganiot with photos
-- Open voting
-
-# 2. Test voting flow
-- Login as each couple
-- Test drag-and-drop ranking
-- Add comments
-- Submit votes
-
-# 3. Test results
-- View real-time results as admin
-- Publish results
-- View as couple
-```
-
-## 🔄 Development
+Useful scripts (run against a running API):
 
 ```bash
-# Backend development
 cd backend
-npm run dev          # Start with auto-reload
-
-# Frontend development
-cd frontend
-npm start            # Start dev server
-
-# Database reset (DANGER: deletes all data!)
-# In backend/src/server.js: syncDatabase(true)
+node test/smoke.mjs        # end-to-end API test (expects a fresh, empty database on :3101)
+node test/seed-demo.mjs    # adds 5 demo couples with photos
+node test/vote-demo.mjs    # makes demo couples vote randomly
 ```
 
-## 🤝 Contributing
+## Deployment
 
-This is a custom project for your sufganiot contest. Feel free to customize:
-
-- Colors and styling (`frontend/src/styles/App.css`)
-- Categories (`backend/src/models/Vote.js`)
-- Business logic (`backend/src/services/`)
-- UI components (`frontend/src/components/`)
-
-## 📝 License
-
-MIT License - feel free to use for your events!
-
-## 💡 Future Ideas
-
-- Multiple simultaneous events
-- QR code login for couples
-- Email/SMS notifications
-- Recipe sharing
-- Video uploads alongside photos
-- Native mobile apps (React Native)
-- Printable results certificates
-- Historical data & analytics
-
-## 🆘 Support
-
-- **Setup issues?** See [GETTING_STARTED.md](GETTING_STARTED.md)
-- **Deployment problems?** Check [DEPLOYMENT.md](DEPLOYMENT.md)
-- **Architecture questions?** Review [DESIGN.md](DESIGN.md)
-
-## 🎉 Ready to Launch!
-
-Your SufgaVote system is **production-ready** and includes:
-
-✅ Complete backend API with all features
-✅ Beautiful mobile-first frontend
-✅ Admin dashboard for management
-✅ Intuitive voting interface
-✅ Real-time results & analytics
-✅ Security & validation
-✅ Cloud deployment ready
-✅ Comprehensive documentation
-
-**Next:** Follow [GETTING_STARTED.md](GETTING_STARTED.md) to run your first contest!
-
----
-
-**Made with ❤️ for sufganiot lovers everywhere** 🍩
-
-*May the best sufgania win!*
+- **Frontend** – Netlify (`netlify.toml`). Set `VITE_API_URL` (the old `REACT_APP_API_URL` also works) to `https://<render-app>.onrender.com/api`.
+- **API** – Render (`render.yaml`). Required env vars: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_PASSWORD` (the server refuses to start in production without them), `FRONTEND_URL` (comma-separated list of allowed origins), `CONTEST_SEASON`.
+- **Photos** are stored in MongoDB, so they survive restarts and redeploys.
+- **Seasons**: data from earlier seasons is kept but hidden. On first start with `CONTEST_SEASON=2026`, old data is tagged `2025` automatically and the contest starts in the Registration phase.
+- Render's free tier sleeps after 15 minutes idle (first request takes ~50s). Upgrade for contest week or keep it warm.
