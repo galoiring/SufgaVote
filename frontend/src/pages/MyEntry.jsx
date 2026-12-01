@@ -138,36 +138,29 @@ export default function MyEntry() {
     <Competition count={status?.registration?.count} max={status?.registration?.maxParticipants} phase={phase} />
   );
 
-  // What matters most comes first, depending on where the contest is
-  let sections;
+  // Fixed order: countdown, trash talk, entry details, competitors, awards, entry link
+  const countdown = phase !== 'results' && status?.event?.date && (
+    <Card key="countdown" className="bg-flame-100">
+      <p className="text-center font-extrabold mb-3">{t('contestDay')} 🕎</p>
+      <Countdown target={status.event.date} />
+    </Card>
+  );
+  let banner = null;
   if (phase === 'voting') {
-    sections = [
-      <LinkButton key="vote" to="/vote" size="lg" variant="glaze" block>🍩 {t('voteNow')}</LinkButton>,
-      <Awards key="awards" />, entryCard, competition, <TrashTalk key="tt" />,
-    ];
+    banner = <LinkButton key="vote" to="/vote" size="lg" variant="glaze" block>🍩 {t('voteNow')}</LinkButton>;
   } else if (phase === 'closed') {
-    sections = [
-      <Card key="counting" className="bg-dough-100 text-center"><p className="text-lg font-black">{t('phaseClosedTitle')} ⏳</p><p className="mt-1 text-sm font-semibold text-choco-700">{t('phaseClosedBody')}</p></Card>,
-      <Awards key="awards" />, entryCard, <TrashTalk key="tt" />,
-    ];
+    banner = <Card key="counting" className="bg-dough-100 text-center"><p className="text-lg font-black">{t('phaseClosedTitle')} ⏳</p><p className="mt-1 text-sm font-semibold text-choco-700">{t('phaseClosedBody')}</p></Card>;
   } else if (phase === 'results') {
-    sections = [
-      <LinkButton key="results" to="/results" size="lg" block><Trophy className="h-5 w-5" /> {t('seeResults')}</LinkButton>,
-      <Awards key="awards" />, entryCard, <TrashTalk key="tt" />,
-    ];
-  } else {
-    sections = [
-      status?.event?.date && (
-        <Card key="countdown" className="bg-flame-100">
-          <p className="text-center font-extrabold mb-3">{t('contestDay')} 🕎</p>
-          <Countdown target={status.event.date} />
-        </Card>
-      ),
-      entryIncomplete && entryCard,
-      <TrashTalk key="tt" />, competition, <Awards key="awards" />,
-      !entryIncomplete && entryCard,
-    ];
+    banner = <LinkButton key="results" to="/results" size="lg" block><Trophy className="h-5 w-5" /> {t('seeResults')}</LinkButton>;
   }
+  const sections = [
+    countdown || banner,
+    countdown && banner,
+    <TrashTalk key="tt" />,
+    entryCard,
+    competition,
+    <Awards key="awards" />,
+  ];
 
   return (
     <Page>
