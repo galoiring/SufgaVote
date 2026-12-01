@@ -11,6 +11,7 @@ import {
   Sheet, TextArea, TextInput, TopBar,
 } from '../components/ui';
 import EntryPass from '../components/EntryPass';
+import TrashTalk from '../components/TrashTalk';
 
 export default function MyEntry() {
   const { t } = useT();
@@ -133,6 +134,8 @@ export default function MyEntry() {
             <Countdown target={status.event.date} />
           </Card>
         )}
+
+        <TrashTalk />
 
         <EntryPass code={me.loginCode} />
       </div>

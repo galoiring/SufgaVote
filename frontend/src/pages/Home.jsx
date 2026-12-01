@@ -29,7 +29,14 @@ export default function Home() {
     <Page className="!pb-4">
       <TopBar
         start={<><img src="/logo192.png" alt="" className="h-9 w-9 rounded-xl border-2 border-choco-900" /><span className="font-black text-lg">SufgaVote</span></>}
-        end={<LangToggle />}
+        end={<>
+          {me ? (
+            <Link to="/me" className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-choco-900 bg-cream-50 px-3 text-sm font-bold"><KeyRound className="h-4 w-4" />{t('myEntryCta')}</Link>
+          ) : (
+            <Link to="/login" className="inline-flex h-11 items-center gap-1.5 rounded-xl border-2 border-choco-900 bg-cream-50 px-3 text-sm font-bold"><KeyRound className="h-4 w-4" />{t('signInWithCode')}</Link>
+          )}
+          <LangToggle />
+        </>}
       />
 
       <Hero status={status} />

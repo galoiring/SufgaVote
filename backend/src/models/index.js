@@ -5,5 +5,6 @@ import Comment from './Comment.js';
 import Settings from './Settings.js';
 import Activity from './Activity.js';
 import Photo from './Photo.js';
+import TrashTalk from './TrashTalk.js';
 
-export { Couple, Sufgania, Vote, Comment, Settings, Activity, Photo };
+export { Couple, Sufgania, Vote, Comment, Settings, Activity, Photo, TrashTalk };
