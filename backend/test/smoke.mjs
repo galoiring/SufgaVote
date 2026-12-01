@@ -22,6 +22,15 @@ assert.equal(admin.status, 200);
 const A = admin.json.token;
 assert.equal((await call('POST', '/auth/admin/login', { body: { password: 'nope' } })).status, 401);
 
+// Recovery requests use the event contact. Other event updates must preserve it.
+const setEvent = (event) => call('PUT', '/admin/settings', { token: A, body: { event } });
+assert.equal((await setEvent({ organizerWhatsApp: '+1 (202) 555-0142' })).status, 200);
+assert.equal((await setEvent({ organizerWhatsApp: 'not a number' })).status, 400);
+assert.equal((await setEvent({ title: status.json.data.event.title })).status, 200);
+assert.equal((await call('GET', '/status')).json.data.event.organizerWhatsApp, '12025550142');
+assert.equal((await setEvent({ organizerWhatsApp: '' })).status, 200);
+assert.equal((await call('GET', '/status')).json.data.event.organizerWhatsApp, '');
+
 // Self registration with a photo
 const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c626001000000ffff03000006000557bfabd40000000049454e44ae426082', 'hex');
 const couples = [];

@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, KeyRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, MessageCircle } from 'lucide-react';
 import api from '../lib/api';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
-import { Button, Card, LangToggle, Page, TopBar } from '../components/ui';
+import { codeFromInput } from '../lib/entryLink';
+import { Button, Card, LangToggle, Page, TopBar, buttonClass } from '../components/ui';
 
 const clean = (v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+// Accepts a typed code, or a pasted entry link (the code rides in the #fragment or ?code=)
+const fromInput = (v) => codeFromInput(v) || clean(v);
 
 export function destinationFor(phase) {
   if (phase === 'voting' || phase === 'closed') return '/vote';
@@ -19,7 +22,8 @@ export default function Login() {
   const { signIn, status, refreshStatus, me } = useApp();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [code, setCode] = useState(() => clean(params.get('code') || ''));
+  const linkCode = params.get('code') || new URLSearchParams(window.location.hash.slice(1)).get('pass') || '';
+  const [code, setCode] = useState(() => clean(linkCode));
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
@@ -55,7 +59,7 @@ export default function Login() {
 
   // Personal QR / WhatsApp links carry the code: sign in straight away
   useEffect(() => {
-    if (!autoSubmitted.current && params.get('code') && code.length === 6) {
+    if (!autoSubmitted.current && linkCode && code.length === 6) {
       autoSubmitted.current = true;
       submit();
     }
@@ -63,7 +67,7 @@ export default function Login() {
   }, []);
 
   useEffect(() => {
-    if (me && !params.get('code')) go();
+    if (me && !linkCode) go();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me]);
 
@@ -88,7 +92,7 @@ export default function Login() {
             id="code"
             ref={inputRef}
             value={code}
-            onChange={(e) => { setCode(clean(e.target.value)); setError(''); }}
+            onChange={(e) => { setCode(fromInput(e.target.value)); setError(''); }}
             autoFocus
             dir="ltr"
             inputMode="text"
@@ -106,7 +110,18 @@ export default function Login() {
           </Button>
         </Card>
 
-        <p className="text-center text-sm text-choco-500 font-medium">{t('lostCode')}</p>
+        <div className="text-center">
+          <p className="text-sm text-choco-500 font-medium">{t('lostCode')}</p>
+          <a
+            href={`https://wa.me/${status?.event?.organizerWhatsApp || ''}?text=${encodeURIComponent(t('recoveryMessage'))}`}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClass({ variant: 'secondary', block: true, className: 'mt-2' })}
+          >
+            <MessageCircle className="h-5 w-5 text-mint-600" /> {t('askOrganizer')}
+          </a>
+          <p className="mt-2 text-sm text-choco-500">{t(status?.event?.organizerWhatsApp ? 'recoveryHint' : 'chooseOrganizer')}</p>
+        </div>
         {status?.registration?.open && (
           <p className="text-center text-choco-700">
             {t('notRegistered')} <Link to="/register" className="font-bold underline underline-offset-4">{t('registerCta')}</Link>

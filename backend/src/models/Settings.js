@@ -13,6 +13,7 @@ const settingsSchema = new mongoose.Schema(
       title: { type: String, default: 'תחרות הסופגניות 2026', trim: true, maxlength: 80 },
       date: { type: Date, default: () => new Date('2026-12-13T19:00:00+02:00') },
       location: { type: String, default: 'השר שפירא 19, בת ים', trim: true, maxlength: 120 },
+      organizerWhatsApp: { type: String, default: '', match: /^(?:[1-9]\d{6,14})?$/ },
       notes: { type: String, default: '', trim: true, maxlength: 300 },
     },
     // Legacy flags from 2025 - kept only so old documents still load.

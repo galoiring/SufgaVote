@@ -58,9 +58,9 @@ export function Card({ className, children, ...props }) {
   return <div className={cx('sticker p-5', className)} {...props}>{children}</div>;
 }
 
-export function Page({ children, className, wide = false }) {
+export function Page({ children, className, wide = false, festive = true }) {
   return (
-    <div className="min-h-[100dvh] sprinkles">
+    <div className={cx('min-h-[100dvh]', festive && 'sprinkles')}>
       <div className={cx('mx-auto w-full px-4 pb-10', wide ? 'max-w-5xl' : 'max-w-md', className)}>
         {children}
       </div>
@@ -154,7 +154,7 @@ export function Field({ label, hint, error, optional, children, id }) {
       )}
       {children}
       {error ? (
-        <p className="text-sm font-semibold text-glaze-600" role="alert">{error}</p>
+        <p id={`${id}-error`} className="text-sm font-semibold text-glaze-600" role="alert">{error}</p>
       ) : hint ? (
         <p className="text-sm text-choco-500">{hint}</p>
       ) : null}
@@ -162,14 +162,14 @@ export function Field({ label, hint, error, optional, children, id }) {
   );
 }
 
-const inputBase = 'scroll-mt-28 w-full rounded-2xl border-2 border-choco-900 bg-cream-50 px-4 text-choco-900 placeholder:text-choco-300 shadow-[inset_0_2px_0_rgba(42,20,12,.06)] focus:outline-none focus:ring-4 focus:ring-flame-300/60 aria-[invalid=true]:border-glaze-600 aria-[invalid=true]:ring-glaze-300/50 transition-shadow';
+const inputBase = 'scroll-mt-28 w-full rounded-2xl border-2 border-choco-900 bg-cream-50 px-4 text-choco-900 placeholder:text-choco-500/75 shadow-[inset_0_2px_0_rgba(42,20,12,.06)] focus:outline-none focus:ring-4 focus:ring-flame-300/60 aria-[invalid=true]:border-glaze-600 aria-[invalid=true]:ring-glaze-300/50 transition-shadow';
 
 export const TextInput = forwardRef(function TextInput({ className, invalid, ...props }, ref) {
-  return <input ref={ref} aria-invalid={invalid || undefined} className={cx(inputBase, 'h-14 text-lg', className)} {...props} />;
+  return <input ref={ref} aria-invalid={invalid || undefined} aria-describedby={invalid && props.id ? `${props.id}-error` : undefined} className={cx(inputBase, 'h-14 text-lg', className)} {...props} />;
 });
 
 export const TextArea = forwardRef(function TextArea({ className, invalid, ...props }, ref) {
-  return <textarea ref={ref} aria-invalid={invalid || undefined} className={cx(inputBase, 'py-3 min-h-[96px] resize-none', className)} {...props} />;
+  return <textarea ref={ref} aria-invalid={invalid || undefined} aria-describedby={invalid && props.id ? `${props.id}-error` : undefined} className={cx(inputBase, 'py-3 min-h-[96px] resize-none', className)} {...props} />;
 });
 
 /* ---------- Bottom sheet / dialog ---------- */
@@ -351,11 +351,21 @@ export function CategoryBadge({ category, size = 'md' }) {
   );
 }
 
-export function NumberBadge({ n, className }) {
+export function formatEntryNumber(n) {
+  return n == null ? '' : `#${String(n).padStart(2, '0')}`;
+}
+
+export function NumberBadge({ n, size = 'md', className }) {
   if (n == null) return null;
+  const sizes = {
+    sm: 'text-xs px-2 py-1',
+    md: 'text-lg px-3 py-1',
+    print: 'text-5xl px-6 py-3',
+    screen: 'text-[2vw] px-[1vw] py-[.3vw]',
+  };
   return (
-    <span className={cx('inline-grid place-items-center min-w-8 h-8 px-1.5 rounded-full bg-choco-900 text-cream-50 font-black text-sm tabular-nums', className)}>
-      {n}
-    </span>
+    <bdi dir="ltr" className={cx('inline-flex items-center justify-center shrink-0 rounded-full border-2 border-cream-50 bg-choco-900 text-cream-50 font-black leading-none tabular-nums [print-color-adjust:exact]', sizes[size], className)}>
+      {formatEntryNumber(n)}
+    </bdi>
   );
 }

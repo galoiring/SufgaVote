@@ -10,7 +10,7 @@ import {
   Button, Card, Countdown, EntryPhoto, Field, FullScreenLoader, LangToggle, LinkButton, Logo, NumberBadge, Page,
   Sheet, TextArea, TextInput, TopBar,
 } from '../components/ui';
-import CodeCard from '../components/CodeCard';
+import EntryPass from '../components/EntryPass';
 
 export default function MyEntry() {
   const { t } = useT();
@@ -82,7 +82,7 @@ export default function MyEntry() {
           <div className="sticker overflow-hidden">
             <div className="relative aspect-[4/3]">
               <EntryPhoto url={entry.photoUrl} className="absolute inset-0 !border-0 !rounded-none" iconSize="h-12 w-12" />
-              <NumberBadge n={entry.entryNumber} className="absolute top-3 start-3 h-10 min-w-10 text-base border-2 border-cream-50" />
+              <NumberBadge n={entry.entryNumber} className="absolute top-3 start-3" />
               {canEdit && (
                 <button
                   type="button"
@@ -134,8 +134,7 @@ export default function MyEntry() {
           </Card>
         )}
 
-        <CodeCard code={me.loginCode} compact />
-        <p className="text-center text-sm text-choco-500 font-medium -mt-2">{t('saveCodeHint')}</p>
+        <EntryPass code={me.loginCode} />
       </div>
 
       <EditSheet open={editing} onClose={() => setEditing(false)} />

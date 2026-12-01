@@ -14,7 +14,7 @@ import {
   Button, CATEGORIES, Card, EntryPhoto, Field, FullScreenLoader, LangToggle, Logo, NumberBadge, Page,
   PhotoPicker, Sheet, TextArea, TextInput, TopBar, cx,
 } from '../../components/ui';
-import { loginUrlFor } from '../../components/CodeCard';
+import { loginUrlFor } from '../../lib/entryLink';
 import { useAdminT } from './strings';
 
 export const PHASES = ['registration', 'pre-contest', 'voting', 'closed', 'results'];
@@ -235,7 +235,7 @@ function PhaseControl({ settings, onChanged, guard }) {
 
 function Overview({ entries, results, activities, settings }) {
   const at = useAdminT();
-  const { locale } = useT();
+  const { locale, t } = useT();
   const total = entries.length;
   const withPhoto = entries.filter((e) => e.entry?.photoUrl).length;
   const voted = entries.filter((e) => e.hasVoted).length;
@@ -268,15 +268,17 @@ function Overview({ entries, results, activities, settings }) {
       {showVoting && results && (
         <Card className="p-4">
           <h3 className="font-extrabold mb-3">{at('liveResults')}</h3>
-          <ol className="flex flex-col gap-1.5">
-            {results.rankings.slice(0, 5).map((r) => (
-              <li key={r.id} className="flex items-center gap-2">
-                <span className="w-6 text-center font-black">{r.rank}</span>
-                <span className="flex-1 truncate font-semibold">{r.name}</span>
-                <span className="font-black tabular-nums">{r.scores.total.toFixed(1)}</span>
-              </li>
-            ))}
-          </ol>
+          {results.statistics.votedCouples === 0 ? <p className="text-choco-500">{t('waitingForBallot')}</p> : (
+            <ol className="flex flex-col gap-1.5">
+              {results.rankings.slice(0, 5).map((r) => (
+                <li key={r.id} className="flex items-center gap-2">
+                  <span className="w-6 text-center font-black">{r.rank}</span>
+                  <span className="flex-1 truncate font-semibold">{r.name}</span>
+                  <span className="font-black tabular-nums">{r.scores.total.toFixed(1)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </Card>
       )}
 
@@ -397,11 +399,11 @@ function Entries({ entries, setEntries, settings, reload, guard }) {
               </div>
               <p className="text-sm font-semibold text-choco-700 truncate mt-0.5">{e.coupleName}</p>
               <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <button type="button" onClick={() => copy(loginUrlFor(e.loginCode), at('linkCopied'))} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-glaze-100 px-2 text-sm font-bold text-glaze-600">
+                  <Link2 className="size-4" /> {at('copyLink')}
+                </button>
                 <button type="button" onClick={() => copy(e.loginCode, at('copied'))} className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-cream-200 font-mono font-bold text-sm tracking-wider" dir="ltr" title={at('copyCode')}>
                   <KeyRound className="h-3.5 w-3.5" /> {e.loginCode}
-                </button>
-                <button type="button" onClick={() => copy(loginUrlFor(e.loginCode), at('linkCopied'))} className="h-7 w-7 grid place-items-center rounded-lg bg-cream-200" title={at('copyLink')} aria-label={at('copyLink')}>
-                  <Link2 className="h-3.5 w-3.5" />
                 </button>
                 {e.hasVoted && <span className="inline-flex items-center gap-1 h-7 px-2 rounded-lg bg-mint-100 text-mint-600 text-xs font-bold"><Check className="h-3.5 w-3.5" /> {at('votedBadge')}</span>}
                 {e.entry && !e.entry.named && <span className="h-7 px-2 rounded-lg bg-glaze-100 text-glaze-600 text-xs font-bold grid place-items-center">{at('noName')}</span>}
@@ -553,31 +555,33 @@ function ResultsTab({ results }) {
           <h3 className="font-extrabold">{at('liveResults')}</h3>
           <span className="text-sm font-semibold text-choco-500" dir="ltr">{results.statistics.votedCouples}/{results.statistics.totalCouples}</span>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-choco-500 text-xs">
-              <tr className="text-start">
-                <th className="p-2 text-start">#</th>
-                <th className="p-2 text-start" />
-                {CATEGORIES.map((c) => <th key={c} className="p-2">{t(`cat_${c}`)}</th>)}
-                <th className="p-2">Σ</th>
-              </tr>
-            </thead>
-            <tbody>
-              {results.rankings.map((r) => (
-                <tr key={r.id} className="border-t border-choco-900/10">
-                  <td className="p-2 font-black">{r.rank}</td>
-                  <td className="p-2 min-w-[140px]">
-                    <p className="font-bold leading-tight">{r.name}</p>
-                    <p className="text-xs text-choco-500">{r.couple?.coupleName} · {r.voters} {at('voters')}</p>
-                  </td>
-                  {CATEGORIES.map((c) => <td key={c} className="p-2 text-center tabular-nums">{r.scores[c].toFixed(1)}</td>)}
-                  <td className="p-2 text-center font-black tabular-nums">{r.scores.total.toFixed(1)}</td>
+        {results.statistics.votedCouples === 0 ? <p className="p-4 text-choco-500">{t('waitingForBallot')}</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-choco-500 text-xs">
+                <tr className="text-start">
+                  <th className="p-2 text-start">#</th>
+                  <th className="p-2 text-start" />
+                  {CATEGORIES.map((c) => <th key={c} className="p-2">{t(`cat_${c}`)}</th>)}
+                  <th className="p-2">Σ</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {results.rankings.map((r) => (
+                  <tr key={r.id} className="border-t border-choco-900/10">
+                    <td className="p-2 font-black">{r.rank}</td>
+                    <td className="p-2 min-w-[140px]">
+                      <p className="font-bold leading-tight">{r.name}</p>
+                      <p className="text-xs text-choco-500">{r.couple?.coupleName} · {r.voters} {at('voters')}</p>
+                    </td>
+                    {CATEGORIES.map((c) => <td key={c} className="p-2 text-center tabular-nums">{r.scores[c].toFixed(1)}</td>)}
+                    <td className="p-2 text-center font-black tabular-nums">{r.scores.total.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
       <Card className="p-4">
         <h3 className="font-extrabold mb-3 flex items-center gap-2"><MessageSquare className="h-4 w-4" /> {at('comments')}</h3>
@@ -612,14 +616,17 @@ function SettingsTab({ settings, onSaved, guard }) {
     date: toLocalInput(settings.event?.date),
     location: settings.event?.location || '',
     notes: settings.event?.notes || '',
+    organizerWhatsApp: settings.event?.organizerWhatsApp ? `+${settings.event.organizerWhatsApp}` : '',
     maxParticipants: settings.maxParticipants ?? '',
     votingEndsAt: toLocalInput(settings.votingEndsAt),
   }));
+  const [phoneError, setPhoneError] = useState(false);
   const [saving, setSaving] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const save = async (e) => {
     e.preventDefault();
+    setPhoneError(false);
     setSaving(true);
     try {
       const res = await api.admin.updateSettings({
@@ -628,6 +635,7 @@ function SettingsTab({ settings, onSaved, guard }) {
           date: form.date ? new Date(form.date).toISOString() : null,
           location: form.location.trim(),
           notes: form.notes.trim(),
+          organizerWhatsApp: form.organizerWhatsApp.trim(),
         },
         maxParticipants: form.maxParticipants === '' ? null : Number(form.maxParticipants),
         votingEndsAt: form.votingEndsAt ? new Date(form.votingEndsAt).toISOString() : null,
@@ -635,7 +643,8 @@ function SettingsTab({ settings, onSaved, guard }) {
       onSaved(res.data);
       toast.success(at('saved'));
     } catch (err) {
-      guard(err);
+      if (err.code === 'INVALID_WHATSAPP') setPhoneError(true);
+      else guard(err);
     } finally {
       setSaving(false);
     }
@@ -648,6 +657,11 @@ function SettingsTab({ settings, onSaved, guard }) {
         <Field id="s-title" label={at('eventTitle')}><TextInput id="s-title" value={form.title} onChange={set('title')} maxLength={80} className="h-12 text-base" /></Field>
         <Field id="s-date" label={at('eventDate')}><TextInput id="s-date" type="datetime-local" value={form.date} onChange={set('date')} className="h-12 text-base" /></Field>
         <Field id="s-loc" label={at('eventLocation')}><TextInput id="s-loc" value={form.location} onChange={set('location')} maxLength={120} className="h-12 text-base" /></Field>
+        <Field id="s-whatsapp" label={at('organizerWhatsApp')} optional hint={at('organizerWhatsAppHint')} error={phoneError && at('invalidWhatsApp')}>
+          <TextInput id="s-whatsapp" type="tel" dir="ltr" value={form.organizerWhatsApp} maxLength={40}
+            onChange={(e) => { setPhoneError(false); set('organizerWhatsApp')(e); }}
+            invalid={phoneError} className="h-12 text-base" />
+        </Field>
         <Field id="s-notes" label={at('eventNotes')} optional><TextArea id="s-notes" value={form.notes} onChange={set('notes')} maxLength={300} rows={2} /></Field>
       </Card>
       <Card className="flex flex-col gap-4 self-start">

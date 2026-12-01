@@ -11,7 +11,7 @@ The admin moves the contest through five phases (Admin → phase bar):
 
 | Phase | What couples see |
 |---|---|
-| 📝 Registration | Landing page with countdown and a sign-up form. Each couple gets a personal 6-character code. They can edit their entry and add a photo. |
+| 📝 Registration | Landing page with countdown and a sign-up form. Each couple stays signed in and gets a private entry link to save or share with their partner. A personal QR and the original six-character backup code are available on their entry page. They can edit their entry and add a photo. |
 | 🍳 Pre-contest | Registration closed. Registered couples can still edit and upload a photo. |
 | 🗳️ Voting | Blind ballot (entry numbers, no couple names). Couples rank every other sufgania in Taste, Creativity and Presentation, then submit once. They can change their vote until it closes. |
 | 🔒 Closed | "Counting votes". Admin can run the reveal on the TV. |
@@ -21,6 +21,10 @@ Contest-night tools (Admin → Overview):
 - **Table cards** (`/admin/cards`): printable A4 cards with each sufgania's number and a QR code to the site.
 - **Presenter mode** (`/show`): for the TV. Shows a QR code and live "X/Y voted" during voting, then a step-by-step results reveal (Space / click to advance).
 - **Shuffle numbers**: re-assigns entry numbers randomly so they don't reveal registration order.
+
+### Lost entry links
+
+On the sign-in screen, a couple can open WhatsApp with a recovery request and add both registered names. To send requests directly to the organizer, set **Admin → Settings → Event details → Organizer’s WhatsApp number**. With the number blank, guests choose the organizer’s private chat. The organizer can find the couple under **Admin → Couples**, copy their sign-in link, and reply privately.
 
 ### Scoring
 For every ballot, 1st place = 10 points and last place = 0, linear in between, so every ballot carries the same weight.
