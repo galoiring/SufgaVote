@@ -1,3 +1,4 @@
+import { SUFGANIA_NAME_ENABLED } from '../lib/features';
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -54,7 +55,7 @@ export default function Register() {
       const res = await api.register({
         partner1: form.partner1.trim(),
         partner2: form.partner2.trim(),
-        sufganiaName: form.sufganiaName.trim(),
+        ...(SUFGANIA_NAME_ENABLED ? { sufganiaName: form.sufganiaName.trim() } : {}),
         description: form.description.trim(),
       });
       signIn(res.token, res.user);
@@ -98,9 +99,11 @@ export default function Register() {
           </Card>
 
           <Card className="flex flex-col gap-3 !p-4 bg-glaze-100">
+            {SUFGANIA_NAME_ENABLED && (
             <Field id="sufganiaName" label={`🍩 ${t('sufganiaName')}`} hint={t('sufganiaHint')} optional>
               <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} className="!h-12" />
             </Field>
+            )}
             <Field id="description" label={t('description')} optional>
               <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={2} className="!min-h-[64px]" />
             </Field>

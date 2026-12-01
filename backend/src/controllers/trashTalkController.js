@@ -22,7 +22,6 @@ export const getTrashTalk = asyncHandler(async (req, res) => {
       rivals: couples.map((c) => ({
         id: c.id,
         coupleName: c.coupleName,
-        sufganiaName: c.sufgania?.name || '',
       })),
       received: received.map((r) => ({
         id: r.id,
