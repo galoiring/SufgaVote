@@ -5,7 +5,7 @@ import { loginUrlFor } from '../lib/entryLink';
 import { useT } from '../lib/i18n';
 import { Button, Sheet, buttonClass } from './ui';
 
-export default function EntryPass({ code }) {
+export default function EntryPass({ code, compact = false }) {
   const { t } = useT();
   const [qrOpen, setQrOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -23,6 +23,31 @@ export default function EntryPass({ code }) {
       requestAnimationFrame(() => { copyField.current?.focus(); copyField.current?.select(); });
     }
   };
+
+  if (compact) {
+    const icon = 'grid size-11 place-items-center rounded-xl border-2 border-choco-900 bg-cream-50 active:translate-y-[2px]';
+    return (
+      <section className="rounded-2xl border-2 border-choco-900/20 bg-cream-50/60 p-3 text-start">
+        <div className="flex items-center gap-2">
+          <Link2 className="size-4 shrink-0 text-glaze-600" aria-hidden />
+          <h2 className="min-w-0 flex-1 truncate text-sm font-extrabold">{t('entryPassShort')}</h2>
+          <a href={whatsapp} target="_blank" rel="noreferrer" className={icon} aria-label={t('shareWhatsapp')}><MessageCircle className="size-5" /></a>
+          <button type="button" onClick={copyLink} className={icon} aria-label={t('copyLink')}>{copied ? <Check className="size-5" /> : <Copy className="size-5" />}</button>
+          <button type="button" onClick={() => setQrOpen(true)} className={icon} aria-label={t('showQr')}><QrCode className="size-5" /></button>
+        </div>
+        {manualCopy && <input ref={copyField} readOnly dir="ltr" value={link} onFocus={(e) => e.target.select()} aria-label={t('copyManually')} className="mt-2 w-full rounded-lg border p-2 text-sm" />}
+        <details className="mt-1 text-xs text-choco-500">
+          <summary className="cursor-pointer py-1 font-semibold">{t('backupCode')}</summary>
+          <p className="leading-relaxed">{t('passHint')}</p>
+          <bdi dir="ltr" className="mt-1 block select-all font-mono text-base tracking-widest text-choco-900">{code}</bdi>
+        </details>
+        <Sheet open={qrOpen} onClose={() => setQrOpen(false)} title={t('scanPartner')}>
+          <p className="mb-4 text-choco-700">{t('qrHint')}</p>
+          <QRCodeSVG value={link} size={220} marginSize={4} level="M" className="mx-auto block max-w-full h-auto" />
+        </Sheet>
+      </section>
+    );
+  }
 
   return (
     <section className="sticker p-5 sm:p-6 text-start">
