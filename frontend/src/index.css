@@ -47,21 +47,3 @@
   body { background: white !important; }
   .no-print { display: none !important; }
 }
-
-@layer components {
-  .desk-next {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-dough-300 px-4 font-bold text-choco-900 hover:bg-dough-100;
-  }
-  .ticket-stub {
-    background-color: theme('colors.mint.100');
-    background-image: radial-gradient(theme('colors.choco.900 / 12%') 1px, transparent 1px);
-    background-size: 8px 8px;
-  }
-  .bakery-check {
-    height: 14px;
-    border-bottom: 2px solid theme('colors.choco.900');
-    background: repeating-conic-gradient(theme('colors.glaze.300') 0% 25%, theme('colors.choco.900') 0% 50%) 0 0 / 12px 12px;
-  }
-  .home-step summary::-webkit-details-marker { display: none; }
-  .home-step[open] .step-plus { transform: rotate(45deg); }
-}

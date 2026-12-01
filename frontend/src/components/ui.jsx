@@ -12,7 +12,7 @@ export { cx };
 /* ---------- Buttons ---------- */
 
 const VARIANTS = {
-  primary: 'bg-flame-400 text-choco-900 hover:bg-flame-300',
+  primary: 'bg-flame-500 text-cream-50 hover:bg-flame-600',
   glaze: 'bg-glaze-500 text-cream-50 hover:bg-glaze-600',
   secondary: 'bg-cream-50 text-choco-900 hover:bg-cream-200',
   dark: 'bg-choco-900 text-cream-50 hover:bg-choco-800',

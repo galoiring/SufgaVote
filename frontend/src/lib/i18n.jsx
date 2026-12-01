@@ -33,8 +33,6 @@ const he = {
   untilVotingEnds: 'עד סוף ההצבעה',
 
   // Home
-  yourEntryTicket: 'כרטיס המשתתפים שלכם',
-  homeVoteBody: 'טעמתם את כולן? דרגו את הסופגניות לפי טעם, יצירתיות והגשה.',
   heroTag: 'ההרשמה המוקדמת פתוחה!',
   heroTitle: 'תחרות הסופגניות',
   heroSubtitle: 'נרשמים כזוג, אופים סופגניה אחת מטורפת, וכולם מצביעים. מי ייקח את הגביע השנה?',
@@ -48,7 +46,7 @@ const he = {
   spotsLeft: 'נשארו {n} מקומות',
   howItWorks: 'איך זה עובד?',
   step1Title: 'נרשמים',
-  step1Body: 'נרשמים עם שני השמות ושומרים את הקישור האישי. את פרטי הסופגניה אפשר להוסיף אחר כך.',
+  step1Body: 'רק השמות שלכם – ומקבלים קוד אישי. את הסופגניה מגדירים אחר כך.',
   step2Title: 'אופים',
   step2Body: 'מביאים את הסופגניה לערב התחרות. אפשר להעלות תמונה עד אז.',
   step3Title: 'מצביעים',
@@ -218,8 +216,6 @@ const he = {
 };
 
 const en = {
-  yourEntryTicket: 'Your entry ticket',
-  homeVoteBody: 'Tasted them all? Rank the sufganiot on taste, creativity and presentation.',
   appName: 'SufgaVote',
   contest: 'Sufganiot Contest',
   langToggle: 'עב',
@@ -262,7 +258,7 @@ const en = {
   spotsLeft: '{n} spots left',
   howItWorks: 'How it works',
   step1Title: 'Register',
-  step1Body: 'Register with both names and save your private sign-in link. You can add your pastry later.',
+  step1Body: 'Just your names – and you get a personal code. Your sufgania comes later.',
   step2Title: 'Bake',
   step2Body: 'Bring your sufgania to contest night. Add a photo any time before.',
   step3Title: 'Vote',
