@@ -1,502 +1,164 @@
-import { Couple, Sufgania, Vote, Comment, Settings, Activity } from '../models/index.js';
-import { generateUniqueCode } from '../utils/codeGenerator.js';
+import config from '../config/environment.js';
+import { Couple, Sufgania, Comment, Settings } from '../models/index.js';
+import { PHASES } from '../models/Settings.js';
 import { ApiError, asyncHandler } from '../utils/errorHandler.js';
 import { calculateRankings } from '../services/rankingService.js';
 import { getRecentActivities, logActivity } from '../services/activityService.js';
-import path from 'path';
-import fs from 'fs/promises';
+import { generateUniqueCode } from '../utils/codeGenerator.js';
+import {
+  createEntry, updateEntry, setEntryPhoto, deleteEntry, serializeEntry,
+} from '../services/entryService.js';
 
-// ===== Couple Management =====
-
-/**
- * Get all couples
- */
-export const getAllCouples = asyncHandler(async (req, res) => {
-  const couples = await Couple.find()
-    .populate('sufgania', '_id name photoUrl')
-    .sort({ coupleName: 1 });
-
-  res.json({
-    success: true,
-    data: couples,
-  });
+const serializeAdminEntry = (couple) => ({
+  id: couple._id.toString(),
+  coupleName: couple.coupleName,
+  partner1: couple.partner1,
+  partner2: couple.partner2,
+  loginCode: couple.loginCode,
+  hasVoted: couple.hasVoted,
+  votedAt: couple.votedAt,
+  registeredBy: couple.registeredBy,
+  createdAt: couple.createdAt,
+  entry: couple.sufgania ? serializeEntry(couple.sufgania) : null,
 });
 
-/**
- * Create a new couple
- */
-export const createCouple = asyncHandler(async (req, res) => {
-  const { coupleName } = req.body;
+const findCouple = async (id) => {
+  const couple = await Couple.findOne({ _id: id, season: config.season });
+  if (!couple) throw new ApiError(404, 'Couple not found');
+  return couple;
+};
 
-  if (!coupleName) {
-    throw new ApiError(400, 'Couple name is required');
-  }
+const loadAdminEntry = async (id) => {
+  const couple = await Couple.findById(id).populate('sufgania');
+  return serializeAdminEntry(couple);
+};
 
-  // Get all existing codes
-  const existingCouples = await Couple.find().select('loginCode');
-  const existingCodes = new Set(existingCouples.map(c => c.loginCode));
-
-  // Generate unique code
-  const loginCode = generateUniqueCode(existingCodes);
-
-  const couple = await Couple.create({
-    coupleName,
-    loginCode,
-  });
-
-  // Log activity
-  await logActivity(
-    'couple_created',
-    'Admin',
-    `created couple "${coupleName}"`,
-    { coupleId: couple._id }
+export const getEntries = asyncHandler(async (req, res) => {
+  const couples = await Couple.find({ season: config.season }).populate('sufgania');
+  const list = couples.map(serializeAdminEntry).sort(
+    (a, b) => (a.entry?.entryNumber ?? 999) - (b.entry?.entryNumber ?? 999)
+      || a.coupleName.localeCompare(b.coupleName)
   );
-
-  res.status(201).json({
-    success: true,
-    data: couple,
-  });
+  res.json({ success: true, data: list });
 });
 
-/**
- * Update a couple
- */
-export const updateCouple = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  const { coupleName } = req.body;
-
-  const couple = await Couple.findById(id);
-  if (!couple) {
-    throw new ApiError(404, 'Couple not found');
-  }
-
-  if (coupleName) {
-    couple.coupleName = coupleName;
-  }
-
-  await couple.save();
-
-  res.json({
-    success: true,
-    data: couple,
+export const createAdminEntry = asyncHandler(async (req, res) => {
+  const { partner1, partner2, coupleName, sufganiaName, description } = req.body;
+  const { couple, sufgania } = await createEntry({
+    partner1, partner2, coupleName, sufganiaName, description, file: req.file, registeredBy: 'admin',
   });
+  await logActivity('couple_created', 'Admin', `added "${couple.coupleName}" with "${sufgania.name}"`);
+  res.status(201).json({ success: true, data: await loadAdminEntry(couple._id) });
 });
 
-/**
- * Delete a couple
- */
-export const deleteCouple = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  const couple = await Couple.findById(id);
-  if (!couple) {
-    throw new ApiError(404, 'Couple not found');
-  }
-
-  await couple.deleteOne();
-
-  res.json({
-    success: true,
-    message: 'Couple deleted successfully',
+export const updateAdminEntry = asyncHandler(async (req, res) => {
+  const couple = await findCouple(req.params.id);
+  const { partner1, partner2, coupleName, sufganiaName, description, entryNumber } = req.body;
+  await updateEntry(couple, {
+    partner1, partner2, coupleName, sufganiaName, description,
+    entryNumber: entryNumber === undefined || entryNumber === '' ? undefined : Number(entryNumber),
   });
+  res.json({ success: true, data: await loadAdminEntry(couple._id) });
 });
 
-/**
- * Regenerate login code for a couple
- */
+export const uploadAdminPhoto = asyncHandler(async (req, res) => {
+  const couple = await findCouple(req.params.id);
+  if (!req.file) throw new ApiError(400, 'Photo is required');
+  await setEntryPhoto(couple, req.file);
+  await logActivity('photo_uploaded', 'Admin', `uploaded a photo for "${couple.coupleName}"`);
+  res.json({ success: true, data: await loadAdminEntry(couple._id) });
+});
+
+export const deleteAdminEntry = asyncHandler(async (req, res) => {
+  const couple = await findCouple(req.params.id);
+  await deleteEntry(couple);
+  await logActivity('couple_deleted', 'Admin', `removed "${couple.coupleName}"`);
+  res.json({ success: true });
+});
+
 export const regenerateCode = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  const couple = await Couple.findById(id);
-  if (!couple) {
-    throw new ApiError(404, 'Couple not found');
-  }
-
-  // Get all existing codes
-  const existingCouples = await Couple.find().select('loginCode');
-  const existingCodes = new Set(existingCouples.map(c => c.loginCode));
-
-  // Generate new unique code
-  const newCode = generateUniqueCode(existingCodes);
-  couple.loginCode = newCode;
+  const couple = await findCouple(req.params.id);
+  const codes = new Set((await Couple.find().select('loginCode').lean()).map((c) => c.loginCode));
+  couple.loginCode = generateUniqueCode(codes);
   await couple.save();
-
-  res.json({
-    success: true,
-    data: couple,
-  });
+  res.json({ success: true, data: await loadAdminEntry(couple._id) });
 });
 
-// ===== Sufgania Management =====
-
-/**
- * Get all sufganiot
- */
-export const getAllSufganiot = asyncHandler(async (req, res) => {
-  const sufganiot = await Sufgania.find()
-    .populate('couple', '_id coupleName')
-    .sort({ name: 1 });
-
-  res.json({
-    success: true,
-    data: sufganiot,
-  });
+/** Re-assigns entry numbers 1..N in random order so numbers don't reveal registration order. */
+export const shuffleNumbers = asyncHandler(async (req, res) => {
+  const settings = await Settings.getInstance();
+  if (!settings.canEditEntries()) {
+    throw new ApiError(403, 'Entry numbers are locked once voting starts');
+  }
+  const entries = await Sufgania.find({ season: config.season });
+  const numbers = entries.map((_, i) => i + 1);
+  for (let i = numbers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+  }
+  await Sufgania.bulkWrite(entries.map((e, i) => ({
+    updateOne: { filter: { _id: e._id }, update: { $set: { entryNumber: numbers[i] } } },
+  })));
+  res.json({ success: true });
 });
 
-/**
- * Create a new sufgania
- */
-export const createSufgania = asyncHandler(async (req, res) => {
-  console.log('🍩 Create Sufgania Request:', {
-    body: req.body,
-    name: req.body.name,
-    coupleId: req.body.coupleId
-  });
-
-  const { name, coupleId } = req.body;
-
-  if (!name || !coupleId) {
-    console.log('❌ Validation failed:', { name, coupleId });
-    throw new ApiError(400, 'Name and couple ID are required');
-  }
-
-  // Verify couple exists
-  const couple = await Couple.findById(coupleId);
-  if (!couple) {
-    throw new ApiError(404, 'Couple not found');
-  }
-
-  // Check if couple already has a sufgania
-  const existingSufgania = await Sufgania.findOne({ coupleId });
-  if (existingSufgania) {
-    throw new ApiError(409, 'This couple already has a sufgania');
-  }
-
-  const sufgania = await Sufgania.create({
-    name,
-    coupleId,
-  });
-
-  // Reload with couple data
-  await sufgania.populate('couple', '_id coupleName');
-
-  // Log activity
-  await logActivity(
-    'sufgania_created',
-    'Admin',
-    `created sufgania "${name}" for ${couple.coupleName}`,
-    { sufganiaId: sufgania._id, coupleId }
-  );
-
-  res.status(201).json({
-    success: true,
-    data: sufgania,
-  });
-});
-
-/**
- * Update a sufgania
- */
-export const updateSufgania = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-  const { name } = req.body;
-
-  const sufgania = await Sufgania.findById(id);
-  if (!sufgania) {
-    throw new ApiError(404, 'Sufgania not found');
-  }
-
-  if (name) {
-    sufgania.name = name;
-  }
-
-  await sufgania.save();
-
-  // Reload with couple data
-  await sufgania.populate('couple', '_id coupleName');
-
-  res.json({
-    success: true,
-    data: sufgania,
-  });
-});
-
-/**
- * Delete a sufgania
- */
-export const deleteSufgania = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  const sufgania = await Sufgania.findById(id);
-  if (!sufgania) {
-    throw new ApiError(404, 'Sufgania not found');
-  }
-
-  // Delete photo file if exists
-  if (sufgania.photoUrl) {
-    try {
-      const filePath = path.join(process.cwd(), sufgania.photoUrl);
-      await fs.unlink(filePath);
-    } catch (error) {
-      console.error('Error deleting photo file:', error);
-    }
-  }
-
-  await sufgania.deleteOne();
-
-  res.json({
-    success: true,
-    message: 'Sufgania deleted successfully',
-  });
-});
-
-/**
- * Upload photo for a sufgania
- */
-export const uploadSufganiaPhoto = asyncHandler(async (req, res) => {
-  const { id } = req.params;
-
-  if (!req.file) {
-    throw new ApiError(400, 'Photo file is required');
-  }
-
-  const sufgania = await Sufgania.findById(id);
-  if (!sufgania) {
-    // Delete uploaded file
-    await fs.unlink(req.file.path);
-    throw new ApiError(404, 'Sufgania not found');
-  }
-
-  // Delete old photo if exists
-  if (sufgania.photoUrl) {
-    try {
-      const oldFilePath = path.join(process.cwd(), sufgania.photoUrl);
-      await fs.unlink(oldFilePath);
-    } catch (error) {
-      console.error('Error deleting old photo:', error);
-    }
-  }
-
-  // Update photo URL (store relative path)
-  sufgania.photoUrl = `/uploads/${req.file.filename}`;
-  await sufgania.save();
-
-  // Reload with couple data
-  await sufgania.populate('couple', '_id coupleName');
-
-  // Log activity
-  await logActivity(
-    'photo_uploaded',
-    'Admin',
-    `uploaded photo for sufgania "${sufgania.name}"`,
-    { sufganiaId: sufgania._id }
-  );
-
-  res.json({
-    success: true,
-    data: sufgania,
-  });
-});
-
-// ===== Results & Settings =====
-
-/**
- * Get all results with rankings
- */
 export const getResults = asyncHandler(async (req, res) => {
-  const results = await calculateRankings();
-
-  // Get voting statistics
-  const totalCouples = await Couple.countDocuments();
-  const votedCouples = await Couple.countDocuments({ hasVoted: true });
-
-  res.json({
-    success: true,
-    data: {
-      rankings: results,
-      statistics: {
-        totalCouples,
-        votedCouples,
-        votingPercentage: totalCouples > 0 ? ((votedCouples / totalCouples) * 100).toFixed(1) : 0,
-      },
-    },
-  });
+  const data = await calculateRankings();
+  res.json({ success: true, data });
 });
 
-/**
- * Get all comments
- */
-export const getAllComments = asyncHandler(async (req, res) => {
-  const comments = await Comment.find()
+export const getComments = asyncHandler(async (req, res) => {
+  const comments = await Comment.find({ season: config.season })
     .populate('voter', 'coupleName')
-    .populate({
-      path: 'sufgania',
-      select: 'name',
-      populate: {
-        path: 'couple',
-        select: 'coupleName'
-      }
-    })
-    .sort({ createdAt: -1 });
-
+    .populate('sufgania', 'name entryNumber')
+    .sort({ updatedAt: -1 })
+    .lean({ virtuals: true });
   res.json({
     success: true,
-    data: comments,
+    data: comments.map((c) => ({
+      id: c._id,
+      text: c.commentText,
+      voter: c.voter?.coupleName || '—',
+      entryName: c.sufgania?.name || '—',
+      entryNumber: c.sufgania?.entryNumber ?? null,
+      updatedAt: c.updatedAt,
+    })),
   });
 });
 
-/**
- * Get or create settings
- */
-const getOrCreateSettings = async () => {
-  return await Settings.getInstance();
-};
-
-/**
- * Open voting
- */
-export const openVoting = asyncHandler(async (req, res) => {
-  const settings = await getOrCreateSettings();
-  settings.votingOpen = true;
-  await settings.save();
-
-  // Log activity
-  await logActivity(
-    'voting_opened',
-    'Admin',
-    'opened voting'
-  );
-
-  res.json({
-    success: true,
-    message: 'Voting opened',
-    data: settings,
-  });
-});
-
-/**
- * Close voting
- */
-export const closeVoting = asyncHandler(async (req, res) => {
-  const settings = await getOrCreateSettings();
-  settings.votingOpen = false;
-  await settings.save();
-
-  // Log activity
-  await logActivity(
-    'voting_closed',
-    'Admin',
-    'closed voting'
-  );
-
-  res.json({
-    success: true,
-    message: 'Voting closed',
-    data: settings,
-  });
-});
-
-/**
- * Publish results
- */
-export const publishResults = asyncHandler(async (req, res) => {
-  const settings = await getOrCreateSettings();
-  settings.resultsPublished = true;
-  await settings.save();
-
-  // Log activity
-  await logActivity(
-    'results_published',
-    'Admin',
-    'published results'
-  );
-
-  res.json({
-    success: true,
-    message: 'Results published',
-    data: settings,
-  });
-});
-
-/**
- * Unpublish results
- */
-export const unpublishResults = asyncHandler(async (req, res) => {
-  const settings = await getOrCreateSettings();
-  settings.resultsPublished = false;
-  await settings.save();
-
-  res.json({
-    success: true,
-    message: 'Results unpublished',
-    data: settings,
-  });
-});
-
-/**
- * Get current settings
- */
 export const getSettings = asyncHandler(async (req, res) => {
-  const settings = await getOrCreateSettings();
-
-  res.json({
-    success: true,
-    data: settings,
-  });
+  const settings = await Settings.getInstance();
+  res.json({ success: true, data: settings });
 });
 
-/**
- * Set voting end time
- */
-export const setVotingEndTime = asyncHandler(async (req, res) => {
-  const { votingEndsAt } = req.body;
+export const updateSettings = asyncHandler(async (req, res) => {
+  const settings = await Settings.getInstance();
+  const { phase, maxParticipants, votingEndsAt, event } = req.body;
 
-  if (!votingEndsAt) {
-    throw new ApiError(400, 'Voting end time is required');
+  if (phase !== undefined) {
+    if (!PHASES.includes(phase)) throw new ApiError(400, 'Invalid phase');
+    if (phase !== settings.phase) {
+      await logActivity('phase_changed', 'Admin', `moved the contest to "${phase}"`, { from: settings.phase, to: phase });
+    }
+    settings.phase = phase;
   }
-
-  const settings = await getOrCreateSettings();
-  settings.votingEndsAt = new Date(votingEndsAt);
+  if (maxParticipants !== undefined) {
+    settings.maxParticipants = maxParticipants ? Number(maxParticipants) : null;
+  }
+  if (votingEndsAt !== undefined) {
+    settings.votingEndsAt = votingEndsAt ? new Date(votingEndsAt) : null;
+  }
+  if (event && typeof event === 'object') {
+    for (const key of ['title', 'location', 'notes']) {
+      if (event[key] !== undefined) settings.event[key] = event[key];
+    }
+    if (event.date !== undefined) settings.event.date = event.date ? new Date(event.date) : null;
+  }
   await settings.save();
-
-  res.json({
-    success: true,
-    message: 'Voting end time set',
-    data: settings,
-  });
+  res.json({ success: true, data: settings });
 });
 
-/**
- * Get recent activities
- */
 export const getActivities = asyncHandler(async (req, res) => {
-  const limit = parseInt(req.query.limit) || 20;
-  const activities = await getRecentActivities(limit);
-
-  res.json({
-    success: true,
-    data: activities,
-  });
+  const limit = Math.min(parseInt(req.query.limit, 10) || 30, 100);
+  res.json({ success: true, data: await getRecentActivities(limit) });
 });
-
-export default {
-  getAllCouples,
-  createCouple,
-  updateCouple,
-  deleteCouple,
-  regenerateCode,
-  getAllSufganiot,
-  createSufgania,
-  updateSufgania,
-  deleteSufgania,
-  uploadSufganiaPhoto,
-  getResults,
-  getAllComments,
-  openVoting,
-  closeVoting,
-  publishResults,
-  unpublishResults,
-  getSettings,
-  setVotingEndTime,
-  getActivities,
-};

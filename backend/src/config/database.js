@@ -1,21 +1,55 @@
 import mongoose from 'mongoose';
 import config from './environment.js';
+import { Couple, Sufgania, Vote, Comment, Settings, Activity, Photo } from '../models/index.js';
 
-// MongoDB connection
+/**
+ * One-time, idempotent data migrations.
+ * - Documents created before seasons existed are archived under the previous season.
+ * - The old votingOpen/resultsPublished settings become the new phase model.
+ * - Indexes are synced so the old global unique index on coupleName is dropped.
+ */
+const migrate = async () => {
+  const previousSeason = String(Number(config.season) - 1);
+  const noSeason = { season: { $exists: false } };
+
+  for (const Model of [Couple, Sufgania, Vote, Comment, Activity]) {
+    const res = await Model.updateMany(noSeason, { $set: { season: previousSeason } });
+    if (res.modifiedCount) {
+      console.log(`✓ Archived ${res.modifiedCount} ${Model.modelName} docs as season ${previousSeason}`);
+    }
+  }
+
+  const legacySettings = await Settings.collection.findOne({ phase: { $exists: false } });
+  if (legacySettings) {
+    await Settings.collection.updateOne(
+      { _id: legacySettings._id },
+      {
+        $set: { phase: 'registration', season: config.season, votingEndsAt: null },
+        $unset: { votingOpen: '', resultsPublished: '' },
+      }
+    );
+    console.log('✓ Migrated settings to phase model (phase = registration)');
+  }
+
+  const settings = await Settings.getInstance();
+  if (settings.season !== config.season) {
+    console.log(`✓ Starting new season ${config.season} (was ${settings.season})`);
+    settings.season = config.season;
+    settings.phase = 'registration';
+    settings.votingEndsAt = null;
+    await settings.save();
+  }
+
+  for (const Model of [Couple, Sufgania, Vote, Comment, Settings, Activity, Photo]) {
+    await Model.syncIndexes();
+  }
+};
+
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(config.database.url, {
-      // Modern Mongoose doesn't need these options anymore
-      // but you can add them if you face issues
-    });
-
-    console.log(`✓ MongoDB Connected: ${conn.connection.host}`);
-
-    // Optional: Log database name
-    if (config.nodeEnv === 'development') {
-      console.log(`✓ Database: ${conn.connection.name}`);
-    }
-
+    const conn = await mongoose.connect(config.database.url);
+    console.log(`✓ MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+    await migrate();
     return true;
   } catch (error) {
     console.error('✗ MongoDB connection error:', error.message);
@@ -23,23 +57,16 @@ const connectDB = async () => {
   }
 };
 
-// MongoDB event listeners
-mongoose.connection.on('connected', () => {
-  console.log('✓ Mongoose connected to MongoDB');
-});
-
 mongoose.connection.on('error', (err) => {
-  console.error('✗ Mongoose connection error:', err);
+  console.error('✗ Mongoose connection error:', err.message);
 });
 
 mongoose.connection.on('disconnected', () => {
   console.log('⚠ Mongoose disconnected');
 });
 
-// Handle application termination
 process.on('SIGINT', async () => {
   await mongoose.connection.close();
-  console.log('Mongoose connection closed due to app termination');
   process.exit(0);
 });
 

@@ -1,40 +1,15 @@
 import { Activity } from '../models/index.js';
+import config from '../config/environment.js';
 
-/**
- * Log an activity
- */
 export const logActivity = async (type, actor, details = '', metadata = {}) => {
   try {
-    await Activity.create({
-      type,
-      actor,
-      details,
-      metadata,
-    });
+    await Activity.create({ season: config.season, type, actor, details, metadata });
   } catch (error) {
-    console.error('Error logging activity:', error);
-    // Don't throw - activity logging shouldn't break the main flow
+    console.error('Error logging activity:', error.message);
   }
 };
 
-/**
- * Get recent activities
- */
-export const getRecentActivities = async (limit = 20) => {
-  try {
-    const activities = await Activity.find()
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean();
+export const getRecentActivities = async (limit = 30) =>
+  Activity.find({ season: config.season }).sort({ createdAt: -1 }).limit(limit).lean();
 
-    return activities;
-  } catch (error) {
-    console.error('Error getting activities:', error);
-    return [];
-  }
-};
-
-export default {
-  logActivity,
-  getRecentActivities,
-};
+export default { logActivity, getRecentActivities };

@@ -2,32 +2,24 @@ import mongoose from 'mongoose';
 
 const activitySchema = new mongoose.Schema(
   {
+    season: { type: String, index: true },
     type: {
       type: String,
       required: true,
-      enum: ['vote', 'comment', 'couple_created', 'sufgania_created', 'photo_uploaded', 'voting_opened', 'voting_closed', 'results_published'],
+      enum: [
+        'vote', 'comment', 'couple_created', 'couple_registered', 'couple_deleted',
+        'sufgania_created', 'entry_updated', 'photo_uploaded', 'phase_changed',
+        // legacy
+        'voting_opened', 'voting_closed', 'results_published',
+      ],
     },
-    actor: {
-      type: String, // Couple name or "Admin"
-      required: true,
-    },
-    actorId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Couple',
-    },
-    details: {
-      type: String, // e.g., "submitted rankings for Taste"
-    },
-    metadata: {
-      type: mongoose.Schema.Types.Mixed, // Additional data
-    },
+    actor: { type: String, required: true },
+    details: { type: String },
+    metadata: { type: mongoose.Schema.Types.Mixed },
   },
-  {
-    timestamps: true, // Adds createdAt and updatedAt
-  }
+  { timestamps: true }
 );
 
-// Index for efficient querying of recent activities
 activitySchema.index({ createdAt: -1 });
 
 const Activity = mongoose.model('Activity', activitySchema);

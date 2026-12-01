@@ -1,117 +1,107 @@
-import { Sufgania, Vote, Couple, Comment } from '../models/index.js';
+import config from '../config/environment.js';
+import { Sufgania, Vote, Comment, Couple } from '../models/index.js';
+import { CATEGORIES } from '../models/Vote.js';
+import { serializeEntry } from './entryService.js';
+
+const round = (n) => Math.round(n * 100) / 100;
 
 /**
- * Calculate scores and rankings for all sufganiot
- * @returns {Promise<Array>} Array of sufganiot with scores and rankings
+ * Normalised scoring: every ballot is worth the same regardless of how many
+ * entries the voter ranked. 1st place = 10 points, last place = 0, linear in between.
+ * Each category score is the AVERAGE over the votes received, so couples that
+ * didn't vote don't gain an advantage. Total = sum of category averages (max 30).
+ *
+ * Ties are broken by number of 1st-place votes, then by taste score.
+ * Entries still tied share the same place.
  */
-export const calculateRankings = async () => {
-  const sufganiot = await Sufgania.find()
-    .populate('couple', '_id coupleName')
-    .lean();
+export const calculateRankings = async ({ includeVoterIds = false } = {}) => {
+  const season = config.season;
+  const [sufganiot, votes, comments, totalCouples, votedCouples] = await Promise.all([
+    Sufgania.find({ season }).populate('couple', '_id coupleName').lean({ virtuals: true }),
+    Vote.find({ season }).lean(),
+    Comment.find({ season }).lean(),
+    Couple.countDocuments({ season }),
+    Couple.countDocuments({ season, hasVoted: true }),
+  ]);
 
-  // Get all votes
-  const votes = await Vote.find().lean();
+  // Fallback for votes without outOf: count per voter/category
+  const ballotSize = new Map();
+  for (const v of votes) {
+    const key = `${v.voterCoupleId}:${v.category}`;
+    ballotSize.set(key, (ballotSize.get(key) || 0) + 1);
+  }
 
-  // Get all comments
-  const comments = await Comment.find().lean();
+  const bySufgania = new Map(sufganiot.map((s) => [s._id.toString(), {
+    sums: { taste: 0, creativity: 0, presentation: 0 },
+    counts: { taste: 0, creativity: 0, presentation: 0 },
+    firstPlaces: 0,
+    comments: [],
+  }]));
 
-  // Get total number of sufganiot for points calculation
-  const totalSufganiot = sufganiot.length;
+  for (const v of votes) {
+    const acc = bySufgania.get(v.sufganiaId.toString());
+    if (!acc) continue;
+    const outOf = v.outOf || ballotSize.get(`${v.voterCoupleId}:${v.category}`) || 1;
+    const points = outOf > 1 ? (10 * (outOf - v.rank)) / (outOf - 1) : 10;
+    acc.sums[v.category] += Math.max(0, points);
+    acc.counts[v.category] += 1;
+    if (v.rank === 1) acc.firstPlaces += 1;
+  }
 
-  // Calculate scores for each sufgania
-  const results = sufganiot.map(sufgania => {
-    const scores = {
-      taste: 0,
-      creativity: 0,
-      presentation: 0,
-    };
+  for (const c of comments) {
+    const acc = bySufgania.get(c.sufganiaId.toString());
+    if (!acc) continue;
+    acc.comments.push(includeVoterIds
+      ? { text: c.commentText, voterCoupleId: c.voterCoupleId.toString() }
+      : { text: c.commentText });
+  }
 
-    const voteCounts = {
-      taste: 0,
-      creativity: 0,
-      presentation: 0,
-    };
-
-    // Filter votes for this sufgania
-    const sufganiaVotes = votes.filter(
-      v => v.sufganiaId.toString() === sufgania._id.toString()
-    );
-
-    // Calculate points from votes
-    sufganiaVotes.forEach(vote => {
-      // Convert rank to points: rank 1 = highest points
-      const points = totalSufganiot - vote.rank + 1;
-      scores[vote.category] += points;
-      voteCounts[vote.category]++;
-    });
-
-    // Calculate total score
-    const totalScore = scores.taste + scores.creativity + scores.presentation;
-
-    // Calculate average scores (in case not all couples voted)
-    const averageScores = {
-      taste: voteCounts.taste > 0 ? scores.taste / voteCounts.taste : 0,
-      creativity: voteCounts.creativity > 0 ? scores.creativity / voteCounts.creativity : 0,
-      presentation: voteCounts.presentation > 0 ? scores.presentation / voteCounts.presentation : 0,
-    };
-
-    // Get comments for this sufgania
-    const sufganiaComments = comments
-      .filter(c => c.sufganiaId.toString() === sufgania._id.toString())
-      .map(c => ({
-        text: c.commentText,
-        voterCoupleId: c.voterCoupleId,
-      }));
-
+  const results = sufganiot.map((s) => {
+    const acc = bySufgania.get(s._id.toString());
+    const scores = {};
+    for (const cat of CATEGORIES) {
+      scores[cat] = acc.counts[cat] ? round(acc.sums[cat] / acc.counts[cat]) : 0;
+    }
+    scores.total = round(scores.taste + scores.creativity + scores.presentation);
     return {
-      id: sufgania._id,
-      name: sufgania.name,
-      photoUrl: sufgania.photoUrl,
-      couple: sufgania.couple,
-      scores: {
-        taste: scores.taste,
-        creativity: scores.creativity,
-        presentation: scores.presentation,
-        total: totalScore,
-      },
-      averageScores,
-      voteCounts,
-      totalVotes: sufganiaVotes.length,
-      comments: sufganiaComments,
+      ...serializeEntry(s, { withCouple: true }),
+      scores,
+      voteCounts: acc.counts,
+      voters: Math.max(...CATEGORIES.map((c) => acc.counts[c])),
+      firstPlaces: acc.firstPlaces,
+      comments: acc.comments,
     };
   });
 
-  // Sort by total score (descending)
-  results.sort((a, b) => b.scores.total - a.scores.total);
+  const compare = (a, b) =>
+    b.scores.total - a.scores.total
+    || b.firstPlaces - a.firstPlaces
+    || b.scores.taste - a.scores.taste;
 
-  // Add rankings
-  results.forEach((result, index) => {
-    result.rank = index + 1;
+  results.sort(compare);
+  results.forEach((r, i) => {
+    const prev = results[i - 1];
+    const tied = prev && prev.scores.total === r.scores.total && prev.firstPlaces === r.firstPlaces
+      && prev.scores.taste === r.scores.taste;
+    r.rank = tied ? prev.rank : i + 1;
   });
 
-  return results;
+  const categoryWinners = {};
+  for (const cat of CATEGORIES) {
+    const sorted = [...results].sort((a, b) => b.scores[cat] - a.scores[cat]);
+    const top = sorted[0]?.scores[cat] || 0;
+    categoryWinners[cat] = top > 0 ? sorted.filter((r) => r.scores[cat] === top).map((r) => r.id) : [];
+  }
+
+  return {
+    rankings: results,
+    categoryWinners,
+    statistics: {
+      totalCouples,
+      votedCouples,
+      votingPercentage: totalCouples ? Math.round((votedCouples / totalCouples) * 100) : 0,
+    },
+  };
 };
 
-/**
- * Calculate rankings for a specific category
- * @param {string} category - Category to rank (taste, creativity, presentation)
- * @returns {Promise<Array>} Array of sufganiot ranked by category
- */
-export const calculateCategoryRankings = async (category) => {
-  const results = await calculateRankings();
-
-  // Sort by category score
-  results.sort((a, b) => b.scores[category] - a.scores[category]);
-
-  // Update rankings based on category
-  results.forEach((result, index) => {
-    result.categoryRank = index + 1;
-  });
-
-  return results;
-};
-
-export default {
-  calculateRankings,
-  calculateCategoryRankings,
-};
+export default { calculateRankings };

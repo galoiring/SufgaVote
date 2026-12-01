@@ -2,20 +2,23 @@ import mongoose from 'mongoose';
 
 const sufganiaSchema = new mongoose.Schema(
   {
+    season: { type: String, required: true, index: true },
     name: {
       type: String,
       required: [true, 'Sufgania name is required'],
       trim: true,
+      maxlength: 60,
     },
+    description: { type: String, trim: true, maxlength: 280, default: '' },
+    entryNumber: { type: Number, min: 1 },
     coupleId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Couple',
       required: [true, 'Couple ID is required'],
     },
-    photoUrl: {
-      type: String,
-      default: null,
-    },
+    photoId: { type: mongoose.Schema.Types.ObjectId, ref: 'Photo', default: null },
+    // Legacy (2025) disk based photo path
+    photoUrl: { type: String, default: null },
   },
   {
     timestamps: true,
@@ -24,7 +27,6 @@ const sufganiaSchema = new mongoose.Schema(
   }
 );
 
-// Virtual for couple relationship
 sufganiaSchema.virtual('couple', {
   ref: 'Couple',
   localField: 'coupleId',
@@ -32,26 +34,9 @@ sufganiaSchema.virtual('couple', {
   justOne: true,
 });
 
-// Virtual for votes relationship
-sufganiaSchema.virtual('votes', {
-  ref: 'Vote',
-  localField: '_id',
-  foreignField: 'sufganiaId',
-});
-
-// Virtual for comments relationship
-sufganiaSchema.virtual('comments', {
-  ref: 'Comment',
-  localField: '_id',
-  foreignField: 'sufganiaId',
-});
-
-// Indexes
-sufganiaSchema.index({ coupleId: 1 });
-sufganiaSchema.index({ name: 1 });
-
-// Ensure one sufgania per couple
+// One sufgania per couple
 sufganiaSchema.index({ coupleId: 1 }, { unique: true });
+sufganiaSchema.index({ season: 1, entryNumber: 1 });
 
 const Sufgania = mongoose.model('Sufgania', sufganiaSchema);
 
