@@ -194,11 +194,12 @@ function Feed({ activities }) {
   );
 }
 
-function AwardsTally({ guard, updatedAt }) {
+/* Optional widgets below swallow errors on purpose: a failing side panel must never sign the admin out. */
+function AwardsTally({ updatedAt }) {
   const at = useAdminT();
   const { t } = useT();
   const [rows, setRows] = useState([]);
-  useEffect(() => { api.admin.awards().then((r) => setRows(r.data)).catch(guard); }, [updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.admin.awards().then((r) => setRows(r.data)).catch(() => {}); }, [updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Card className="p-4 md:col-span-2">
       <h3 className="font-extrabold">{t('awardsTitle')}</h3>
@@ -220,7 +221,7 @@ function TrashFeed({ guard, updatedAt }) {
   const at = useAdminT();
   const { locale } = useT();
   const [rows, setRows] = useState([]);
-  useEffect(() => { api.admin.trashTalk().then((r) => setRows(r.data)).catch(guard); }, [updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api.admin.trashTalk().then((r) => setRows(r.data)).catch(() => {}); }, [updatedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = async (id) => {
     try { await api.admin.deleteTrashTalk(id); setRows((r) => r.filter((x) => x.id !== id)); toast.success(at('deleted')); } catch (e) { guard(e); }
   };
@@ -280,7 +281,7 @@ export default function Live({ entries, results, activities, settings, updatedAt
         </Card>
       )}
 
-      {(phase === 'voting' || phase === 'closed') && <AwardsTally guard={guard} updatedAt={updatedAt} />}
+      {(phase === 'voting' || phase === 'closed') && <AwardsTally updatedAt={updatedAt} />}
 
       <Feed activities={activities} />
       <TrashFeed guard={guard} updatedAt={updatedAt} />

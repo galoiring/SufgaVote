@@ -21,7 +21,7 @@ export default function Show() {
 
   const load = useCallback(async () => {
     try {
-      const [s, r, a] = await Promise.all([api.admin.settings(), api.admin.results(), api.admin.awards()]);
+      const [s, r, a] = await Promise.all([api.admin.settings(), api.admin.results(), api.admin.awards().catch(() => ({ data: [] }))]);
       setSettings(s.data);
       setResults(r.data);
       setAwards(a.data);

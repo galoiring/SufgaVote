@@ -29,4 +29,7 @@ router.get('/awards', getAdminAwards);
 router.get('/trash-talk', listTrashTalk);
 router.delete('/trash-talk/:id', deleteTrashTalk);
 
+// Unknown admin paths must 404 here, not fall through to the couple routes (which would answer 403)
+router.use((req, res) => res.status(404).json({ success: false, message: 'Route not found' }));
+
 export default router;
