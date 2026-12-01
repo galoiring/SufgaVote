@@ -135,6 +135,16 @@ export const updateSettings = asyncHandler(async (req, res) => {
   const settings = await Settings.getInstance();
   const { phase, maxParticipants, votingEndsAt, event } = req.body;
 
+  if (event?.organizerWhatsApp !== undefined) {
+    const input = event.organizerWhatsApp;
+    const number = typeof input === 'string'
+      ? input.trim().replace(/[\s()-]/g, '').replace(/^(?:\+|00)/, '')
+      : '';
+    if (typeof input !== 'string' || (input.trim() && !/^[1-9]\d{6,14}$/.test(number))) {
+      throw new ApiError(400, 'Enter a WhatsApp number with its country code.', [], 'INVALID_WHATSAPP');
+    }
+    settings.event.organizerWhatsApp = number;
+  }
   if (phase !== undefined) {
     if (!PHASES.includes(phase)) throw new ApiError(400, 'Invalid phase');
     if (phase !== settings.phase) {

@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext';
 import {
   Button, Card, Field, FullScreenLoader, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
 } from '../components/ui';
-import CodeCard from '../components/CodeCard';
+import EntryPass from '../components/EntryPass';
 
 export default function Register() {
   const { t, dir } = useT();
@@ -129,9 +129,8 @@ function Success({ user }) {
       <div className="pt-[max(2rem,env(safe-area-inset-top))] flex flex-col gap-5 text-center animate-rise">
         <div className="text-7xl animate-pop-in" aria-hidden>🎉</div>
         <h1 className="display text-4xl">{t('successTitle')}</h1>
-        <p className="text-lg text-choco-700">{t('successBody')}</p>
-        <CodeCard code={user.loginCode} />
-        <p className="text-sm text-choco-500 font-medium">{t('saveCodeHint')}</p>
+        <p className="text-lg text-choco-700">{t('successBody', { name: user.coupleName })}</p>
+        <EntryPass code={user.loginCode} />
         <LinkButton to="/me" size="lg" block>{t('continueToEntry')}</LinkButton>
       </div>
     </Page>
