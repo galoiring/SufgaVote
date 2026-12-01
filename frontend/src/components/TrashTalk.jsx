@@ -1,52 +1,71 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Flame, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../lib/api';
 import { timeAgo } from '../lib/format';
 import { errorMessage, useT } from '../lib/i18n';
-import { Button, Card, Sheet, TextArea, cx } from './ui';
+import { Button, Sheet, TextArea, cx } from './ui';
 
-/** Playful taunts between couples: an inbox plus a "send a roast" sheet. */
+/** Playful taunts between couples: an inbox plus a "send a roast" sheet, dressed like a Vice City mission. */
 export default function TrashTalk() {
   const { t, locale } = useT();
   const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
 
-  const load = useCallback(() => api.trashTalk().then((r) => setData(r.data)).catch(() => {}), []);
+  const load = useCallback(() => {
+    setFailed(false);
+    return api.trashTalk().then((r) => setData(r.data)).catch(() => setFailed(true));
+  }, []);
   useEffect(() => { load(); }, [load]);
 
-  if (!data) return null;
+  const stars = Math.min(5, data?.received.length || 0);
 
   return (
-    <Card className="bg-glaze-100">
-      <h2 className="flex items-center gap-2 text-xl font-extrabold"><Flame className="h-5 w-5 text-flame-600" />{t('trashTitle')}</h2>
-      <p className="mt-1 text-sm text-choco-700">{t('trashSubtitle')}</p>
+    <section className="gta-card p-5" aria-labelledby="gta-title">
+      <p className="text-xs font-black uppercase tracking-[0.25em] text-dough-300">{t('trashMission')}</p>
+      <h2 id="gta-title" className="gta-title mt-1 text-[34px]">{t('trashTitle')}</h2>
+      <p className="mt-2 text-sm font-semibold text-white/90">{t('trashSubtitle')}</p>
 
-      <h3 className="mt-4 text-sm font-bold text-choco-500">{t('trashInbox')}</h3>
-      {data.received.length === 0 ? (
-        <p className="mt-1 text-choco-700">{t('trashEmpty')}</p>
+      {!data ? (
+        <p className="mt-4 text-sm font-bold">
+          {failed ? <>{t('trashLoadFailed')} <button type="button" className="underline underline-offset-4" onClick={load}>{t('retry')}</button></> : '…'}
+        </p>
       ) : (
-        <ul className="mt-2 flex max-h-56 flex-col gap-2 overflow-y-auto">
-          {data.received.map((r) => (
-            <li key={r.id} className="rounded-2xl border-2 border-choco-900 bg-cream-50 px-3 py-2">
-              <p dir="auto" className="font-semibold leading-snug">{r.text}</p>
-              <p className="mt-0.5 text-xs text-choco-500">{r.from || t('trashFromAnon')} · {timeAgo(r.createdAt, locale)}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+        <>
+          <div className="mt-4 flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black uppercase tracking-wider">{t('trashInbox')}</h3>
+            <span className="gta-chip rounded-full px-2 py-0.5 text-sm font-black tracking-widest text-dough-300" dir="ltr" aria-label={`${t('trashWanted')} ${stars}/5`} title={t('trashWanted')}>
+              {Array.from({ length: 5 }, (_, i) => (i < stars ? '★' : '☆')).join('')}
+            </span>
+          </div>
+          {data.received.length === 0 ? (
+            <p className="mt-2 font-semibold text-white/90">{t('trashEmpty')}</p>
+          ) : (
+            <ul className="mt-2 flex max-h-56 flex-col gap-2 overflow-y-auto">
+              {data.received.map((r) => (
+                <li key={r.id} className="gta-chip rounded-xl px-3 py-2">
+                  <p dir="auto" className="font-bold leading-snug">{r.text}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-dough-300">{r.from || t('trashFromAnon')} · {timeAgo(r.createdAt, locale)}</p>
+                </li>
+              ))}
+            </ul>
+          )}
 
-      {data.open ? (
-        <Button className="mt-4" block variant="dark" onClick={() => setOpen(true)} disabled={!data.rivals.length || !data.remaining}>
-          <Send className="h-4 w-4" /> {t('trashSend')}
-        </Button>
-      ) : (
-        <p className="mt-4 text-sm font-semibold text-choco-700">{t('trashClosed')}</p>
-      )}
-      {data.open && !data.rivals.length && <p className="mt-2 text-sm text-choco-500">{t('trashNoRivals')}</p>}
+          {data.open ? (
+            <button type="button" className="gta-btn mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 px-4 text-lg"
+              onClick={() => setOpen(true)} disabled={!data.rivals.length || !data.remaining}>
+              <Send className="h-5 w-5 rtl:-scale-x-100" /> {t('trashSend')}
+            </button>
+          ) : (
+            <p className="mt-4 text-sm font-bold">{t('trashClosed')}</p>
+          )}
+          {data.open && !data.rivals.length && <p className="mt-2 text-sm font-semibold text-white/80">{t('trashNoRivals')}</p>}
 
-      <SendSheet open={open} onClose={() => setOpen(false)} data={data} onSent={(remaining) => { setData((d) => ({ ...d, remaining })); setOpen(false); }} />
-    </Card>
+          <SendSheet open={open} onClose={() => setOpen(false)} data={data} onSent={(remaining) => { setData((d) => ({ ...d, remaining })); setOpen(false); load(); }} />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -82,7 +101,7 @@ function SendSheet({ open, onClose, data, onSent }) {
             {data.rivals.map((r) => (
               <li key={r.id}>
                 <button type="button" onClick={() => setTo(r.id)} aria-pressed={to === r.id}
-                  className={cx('min-h-11 rounded-full border-2 border-choco-900 px-3 text-sm font-semibold', to === r.id ? 'bg-flame-500 text-cream-50' : 'bg-cream-50')}>
+                  className={cx('min-h-11 rounded-full border-2 border-choco-900 px-3 text-sm font-semibold', to === r.id ? 'bg-glaze-500 text-cream-50' : 'bg-cream-50')}>
                   {r.coupleName}
                 </button>
               </li>

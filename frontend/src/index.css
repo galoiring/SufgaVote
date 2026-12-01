@@ -22,6 +22,44 @@
 }
 
 @layer components {
+  /* Vice City sunset: the trash talk card */
+  .gta-card {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    border: 3px solid #fff;
+    border-radius: 1.25rem;
+    background:
+      radial-gradient(120% 60% at 50% 105%, #ffd23f 0 14%, #ff7a1a 15% 32%, transparent 33%),
+      linear-gradient(175deg, #12032e 0%, #4a0f7a 34%, #d4207f 68%, #ff8a3d 100%);
+    box-shadow: 6px 6px 0 #0d0221, 0 0 28px rgba(255, 45, 135, .45);
+  }
+  .gta-title {
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: .95;
+    text-shadow: 3px 3px 0 #ff2d87, 6px 6px 0 #0d0221;
+  }
+  .gta-chip {
+    background: rgba(13, 2, 33, .72);
+    border: 2px solid rgba(255, 255, 255, .85);
+    backdrop-filter: blur(2px);
+  }
+  .gta-btn {
+    background: #ffe14a;
+    color: #12032e;
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    border: 3px solid #12032e;
+    border-radius: .9rem;
+    box-shadow: 0 4px 0 #12032e, 0 0 18px rgba(255, 225, 74, .55);
+  }
+  .gta-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #12032e; }
+  .gta-btn:disabled { opacity: .55; }
+
   .sticker {
     @apply bg-cream-50 border-2 border-choco-900 rounded-3xl shadow-sticker;
   }

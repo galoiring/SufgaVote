@@ -80,6 +80,17 @@ export default function MyEntry() {
           <LinkButton to="/results" size="lg" block><Trophy className="h-5 w-5" /> {t('seeResults')}</LinkButton>
         )}
 
+        {(phase === 'registration' || phase === 'pre-contest') && status?.event?.date && (
+          <Card className="bg-flame-100">
+            <p className="text-center font-extrabold mb-3">{t('contestDay')} 🕎</p>
+            <Countdown target={status.event.date} />
+          </Card>
+        )}
+
+        <TrashTalk />
+
+        <Awards />
+
         {entry && (
           <div className="sticker overflow-hidden">
             <div className="relative aspect-[4/3]">
@@ -129,18 +140,7 @@ export default function MyEntry() {
           </div>
         )}
 
-        {(phase === 'registration' || phase === 'pre-contest') && status?.event?.date && (
-          <Card className="bg-flame-100">
-            <p className="text-center font-extrabold mb-3">{t('contestDay')} 🕎</p>
-            <Countdown target={status.event.date} />
-          </Card>
-        )}
-
-        <Awards />
-
-        <TrashTalk />
-
-        <EntryPass code={me.loginCode} />
+        <EntryPass code={me.loginCode} compact />
       </div>
 
       <EditSheet open={editing} onClose={() => setEditing(false)} />
