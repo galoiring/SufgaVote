@@ -1,3 +1,4 @@
+import { SUFGANIA_NAME_ENABLED } from '../lib/features';
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
@@ -7,8 +8,9 @@ import { burst } from '../lib/confetti';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  Button, Card, Field, FullScreenLoader, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
+  Button, Card, Field, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
 } from '../components/ui';
+import { RegisterSkeleton } from '../components/Skeleton';
 import EntryPass from '../components/EntryPass';
 
 export default function Register() {
@@ -25,7 +27,7 @@ export default function Register() {
   const Back = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   if (done) return <Success user={done} />;
-  if (!status) return <FullScreenLoader />;
+  if (!status) return <RegisterSkeleton />;
   if (me) return <Navigate to="/me" replace />;
 
   const closed = !status.registration.open;
@@ -54,7 +56,7 @@ export default function Register() {
       const res = await api.register({
         partner1: form.partner1.trim(),
         partner2: form.partner2.trim(),
-        sufganiaName: form.sufganiaName.trim(),
+        ...(SUFGANIA_NAME_ENABLED ? { sufganiaName: form.sufganiaName.trim() } : {}),
         description: form.description.trim(),
       });
       signIn(res.token, res.user);
@@ -98,9 +100,11 @@ export default function Register() {
           </Card>
 
           <Card className="flex flex-col gap-3 !p-4 bg-glaze-100">
+            {SUFGANIA_NAME_ENABLED && (
             <Field id="sufganiaName" label={`🍩 ${t('sufganiaName')}`} hint={t('sufganiaHint')} optional>
               <TextInput id="sufganiaName" ref={refs.sufganiaName} value={form.sufganiaName} onChange={set('sufganiaName')} placeholder={t('sufganiaPlaceholder')} maxLength={60} className="!h-12" />
             </Field>
+            )}
             <Field id="description" label={t('description')} optional>
               <TextArea id="description" value={form.description} onChange={set('description')} placeholder={t('descriptionPlaceholder')} maxLength={280} rows={2} className="!min-h-[64px]" />
             </Field>

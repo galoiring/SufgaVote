@@ -7,6 +7,7 @@ import { timeAgo } from '../lib/format';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import { cx } from './ui';
+import { TrashTalkBodySkeleton } from './Skeleton';
 
 const SEEN_KEY = 'sv.ttSeen.';
 const readSeen = (id) => { try { return Number(localStorage.getItem(SEEN_KEY + id)) || 0; } catch { return 0; } };
@@ -92,9 +93,11 @@ export default function TrashTalk() {
       <p className="mt-2 text-sm font-semibold text-white/90">{t('trashSubtitle')}</p>
 
       {!data ? (
-        <p className="mt-4 text-sm font-bold">
-          {failed ? <>{t('trashLoadFailed')} <button type="button" className="underline underline-offset-4" onClick={load}>{t('retry')}</button></> : '…'}
-        </p>
+        failed ? (
+          <p className="mt-4 text-sm font-bold">
+            {t('trashLoadFailed')} <button type="button" className="underline underline-offset-4" onClick={load}>{t('retry')}</button>
+          </p>
+        ) : <TrashTalkBodySkeleton />
       ) : (
         <>
           <div className="mt-4 flex items-center justify-between gap-2">
@@ -147,7 +150,7 @@ function SendSheet({ open, onClose, data, onSent }) {
   const send = async () => {
     setBusy(true);
     try {
-      const res = await api.sendTrashTalk({ toCoupleId: to, text, anonymous: true });
+      const res = await api.sendTrashTalk({ toCoupleId: to, text, anonymous: false });
       const target = data.rivals.find((r) => r.id === to)?.coupleName || '';
       setText('');
       onSent(res.data.remaining, { target, text: text.trim() });

@@ -3,7 +3,7 @@ import { Toaster } from 'sonner';
 import { lazy, Suspense } from 'react';
 import { LangProvider, useT } from './lib/i18n';
 import { AppProvider } from './context/AppContext';
-import { FullScreenLoader } from './components/ui';
+import { PageSkeleton } from './components/Skeleton';
 import Home from './pages/Home';
 import Register from './pages/Register';
 import Login from './pages/Login';
@@ -35,7 +35,7 @@ export default function App() {
       <AppProvider>
         <BrowserRouter>
           <ThemedToaster />
-          <Suspense fallback={<FullScreenLoader />}>
+          <Suspense fallback={<PageSkeleton wide />}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/register" element={<Register />} />

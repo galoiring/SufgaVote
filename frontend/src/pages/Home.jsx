@@ -4,9 +4,10 @@ import { useApp } from '../context/AppContext';
 import { useT } from '../lib/i18n';
 import { formatEventDate, formatEventTime } from '../lib/format';
 import {
-  Card, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
+  Card, Countdown, EntryPhoto, ErrorState,
   LangToggle, LinkButton, Page, TopBar, cx,
 } from '../components/ui';
+import { HomeSkeleton } from '../components/Skeleton';
 
 export default function Home() {
   const { t, dir } = useT();
@@ -20,7 +21,7 @@ export default function Home() {
         </Page>
       );
     }
-    return <FullScreenLoader label={slowServer ? t('serverWaking') : undefined} />;
+    return <HomeSkeleton label={slowServer ? t('serverWaking') : undefined} />;
   }
 
   const Chevron = dir === 'rtl' ? ChevronLeft : ChevronRight;

@@ -22,12 +22,11 @@ export const getTrashTalk = asyncHandler(async (req, res) => {
       rivals: couples.map((c) => ({
         id: c.id,
         coupleName: c.coupleName,
-        sufganiaName: c.sufgania?.name || '',
       })),
       received: received.map((r) => ({
         id: r.id,
         text: r.text,
-        from: r.anonymous ? null : r.fromCoupleId?.coupleName || null,
+        from: r.fromCoupleId?.coupleName || null,
         createdAt: r.createdAt,
       })),
     },
@@ -48,7 +47,7 @@ export const sendTrashTalk = asyncHandler(async (req, res) => {
   const sent = await TrashTalk.countDocuments({ fromCoupleId: req.couple._id, createdAt: { $gt: new Date(Date.now() - 3600_000) } });
   if (sent >= HOURLY_LIMIT) throw new ApiError(429, 'Easy, champ. Try again in a bit.', [], 'TRASH_TALK_LIMIT');
 
-  const anonymous = req.body.anonymous !== false;
+  const anonymous = false; // trash talk always shows who sent it
   await TrashTalk.create({ season: config.season, fromCoupleId: req.couple._id, toCoupleId: target._id, text, anonymous });
   await logActivity('trash_talk', req.couple.coupleName, `trash-talked ${target.coupleName}: "${text}"${anonymous ? ' (anonymously)' : ''}`);
   res.status(201).json({ success: true, data: { remaining: HOURLY_LIMIT - sent - 1 } });

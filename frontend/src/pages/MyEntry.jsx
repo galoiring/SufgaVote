@@ -1,3 +1,4 @@
+import { SUFGANIA_NAME_ENABLED } from '../lib/features';
 import { useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Camera, CheckCircle2, ChevronRight, Circle, LogOut, Pencil, Lock, Trophy } from 'lucide-react';
@@ -7,9 +8,10 @@ import { resizeImage } from '../lib/image';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  Button, Card, Countdown, EntryPhoto, Field, FullScreenLoader, LangToggle, LinkButton, Logo, NumberBadge, Page,
+  Button, Card, Countdown, EntryPhoto, Field, LangToggle, LinkButton, Logo, NumberBadge, Page,
   Sheet, TextArea, TextInput, TopBar, cx,
 } from '../components/ui';
+import { MyEntrySkeleton } from '../components/Skeleton';
 import EntryPass from '../components/EntryPass';
 import TrashTalk from '../components/TrashTalk';
 import Awards from '../components/Awards';
@@ -25,17 +27,17 @@ export default function MyEntry() {
   const [confirmOut, setConfirmOut] = useState(false);
   const fileRef = useRef(null);
 
-  if (meLoading && !me) return <FullScreenLoader />;
+  if (meLoading && !me) return <MyEntrySkeleton />;
   if (!me) return <Navigate to="/login" replace />;
 
   const phase = status?.phase;
   const canEdit = phase === 'registration' || phase === 'pre-contest';
   const entry = me.entry;
   const checklist = entry ? [
-    { key: 'name', done: entry.named, label: t('readyName'), onClick: () => setEditing(true) },
+    SUFGANIA_NAME_ENABLED && { key: 'name', done: entry.named, label: t('readyName'), onClick: () => setEditing(true) },
     { key: 'photo', done: Boolean(entry.photoUrl), label: t('readyPhoto'), onClick: () => fileRef.current?.click() },
     { key: 'desc', done: Boolean(entry.description), label: t('readyDesc'), onClick: () => setEditing(true) },
-  ] : [];
+  ].filter(Boolean) : [];
   const readyCount = checklist.filter((c) => c.done).length;
   const entryIncomplete = canEdit && readyCount < checklist.length;
 
@@ -236,7 +238,7 @@ function EditSheet({ open, onClose }) {
       const res = await api.updateMe({
         partner1: form.partner1.trim(),
         partner2: form.partner2.trim(),
-        sufganiaName: form.sufganiaName.trim(),
+        ...(SUFGANIA_NAME_ENABLED ? { sufganiaName: form.sufganiaName.trim() } : {}),
         description: form.description.trim(),
       });
       setMe(res.user);
@@ -265,9 +267,11 @@ function EditSheet({ open, onClose }) {
             <TextInput id="e-p2" value={form.partner2} onChange={set('partner2')} maxLength={40} className="h-12 text-base" />
           </Field>
         </div>
+        {SUFGANIA_NAME_ENABLED && (
         <Field id="e-name" label={t('sufganiaName')} optional>
           <TextInput id="e-name" value={form.sufganiaName} onChange={set('sufganiaName')} maxLength={60} />
         </Field>
+        )}
         <Field id="e-desc" label={t('description')} optional>
           <TextArea id="e-desc" value={form.description} onChange={set('description')} maxLength={280} rows={3} />
         </Field>

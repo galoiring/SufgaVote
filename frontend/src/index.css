@@ -156,6 +156,20 @@
   .gta-input::placeholder { color: rgba(255, 255, 255, .45); }
   .gta-input:focus { outline: none; border-color: #ffe14a; box-shadow: 0 0 0 3px rgba(255, 225, 74, .35); }
 
+  /* Skeleton loading: soft dough shimmer */
+  .skeleton {
+    background: linear-gradient(100deg, theme('colors.cream.200') 30%, theme('colors.cream.50') 50%, theme('colors.cream.200') 70%);
+    background-size: 300% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+  }
+  .skeleton-dark {
+    background: linear-gradient(100deg, rgba(255,255,255,.10) 30%, rgba(255,255,255,.24) 50%, rgba(255,255,255,.10) 70%);
+    background-size: 300% 100%;
+  }
+  @keyframes skeleton-shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: 0 0; }
+  }
   .sticker {
     @apply bg-cream-50 border-2 border-choco-900 rounded-3xl shadow-sticker;
   }
