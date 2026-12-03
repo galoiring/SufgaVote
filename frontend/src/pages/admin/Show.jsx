@@ -7,6 +7,7 @@ import { celebrate } from '../../lib/confetti';
 import { useT } from '../../lib/i18n';
 import { formatEventDate, formatEventTime } from '../../lib/format';
 import { CATEGORIES, CATEGORY_STYLE, Countdown, cx } from '../../components/ui';
+import { ShowSkeleton } from '../../components/Skeleton';
 
 /**
  * Presenter mode for a TV / projector. Shows a live screen per phase, and once voting
@@ -57,7 +58,7 @@ export default function Show() {
   }, [revealStep, steps]);
 
   if (!tokens.admin) return <Navigate to="/admin" replace />;
-  if (!settings || !results) return <div className="min-h-screen bg-choco-950" />;
+  if (!settings || !results) return <ShowSkeleton />;
 
   const siteUrl = window.location.origin;
   const advance = () => canReveal && setRevealStep((s) => Math.min(s + 1, steps.length - 1));

@@ -8,8 +8,9 @@ import { burst } from '../lib/confetti';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  Button, Card, Field, FullScreenLoader, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
+  Button, Card, Field, LangToggle, LinkButton, Page, TextArea, TextInput, TopBar,
 } from '../components/ui';
+import { RegisterSkeleton } from '../components/Skeleton';
 import EntryPass from '../components/EntryPass';
 
 export default function Register() {
@@ -26,7 +27,7 @@ export default function Register() {
   const Back = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   if (done) return <Success user={done} />;
-  if (!status) return <FullScreenLoader />;
+  if (!status) return <RegisterSkeleton />;
   if (me) return <Navigate to="/me" replace />;
 
   const closed = !status.registration.open;

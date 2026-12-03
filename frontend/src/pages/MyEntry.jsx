@@ -8,9 +8,10 @@ import { resizeImage } from '../lib/image';
 import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  Button, Card, Countdown, EntryPhoto, Field, FullScreenLoader, LangToggle, LinkButton, Logo, NumberBadge, Page,
+  Button, Card, Countdown, EntryPhoto, Field, LangToggle, LinkButton, Logo, NumberBadge, Page,
   Sheet, TextArea, TextInput, TopBar, cx,
 } from '../components/ui';
+import { MyEntrySkeleton } from '../components/Skeleton';
 import EntryPass from '../components/EntryPass';
 import TrashTalk from '../components/TrashTalk';
 import Awards from '../components/Awards';
@@ -26,7 +27,7 @@ export default function MyEntry() {
   const [confirmOut, setConfirmOut] = useState(false);
   const fileRef = useRef(null);
 
-  if (meLoading && !me) return <FullScreenLoader />;
+  if (meLoading && !me) return <MyEntrySkeleton />;
   if (!me) return <Navigate to="/login" replace />;
 
   const phase = status?.phase;

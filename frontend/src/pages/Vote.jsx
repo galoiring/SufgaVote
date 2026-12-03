@@ -18,9 +18,10 @@ import { errorMessage, useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import Awards from '../components/Awards';
 import {
-  Button, CATEGORIES, CATEGORY_STYLE, Card, CategoryBadge, Countdown, EntryPhoto, ErrorState, FullScreenLoader,
+  Button, CATEGORIES, CATEGORY_STYLE, Card, CategoryBadge, Countdown, EntryPhoto, ErrorState,
   LangToggle, LinkButton, Logo, NumberBadge, Page, Sheet, TextArea, TopBar, cx,
 } from '../components/ui';
+import { VoteSkeleton } from '../components/Skeleton';
 
 const emptyRankings = () => ({ taste: [], creativity: [], presentation: [] });
 const draftKey = (coupleId) => `sv.ballot.${coupleId}`;
@@ -114,12 +115,12 @@ export default function Vote() {
     [data]
   );
 
-  if (meLoading && !me) return <FullScreenLoader />;
+  if (meLoading && !me) return <VoteSkeleton />;
   if (!me) return <Navigate to="/login?next=/vote" replace />;
   if (error && !data) {
     return <Page><Header /><div className="pt-10"><ErrorState error={error} onRetry={load} /></div></Page>;
   }
-  if (!data || mode === 'loading') return <FullScreenLoader />;
+  if (!data || mode === 'loading') return <VoteSkeleton />;
 
   if (!data.votingOpen) {
     return <NotOpen phase={data.phase} submitted={data.ballot.submitted} />;

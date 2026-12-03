@@ -4,7 +4,8 @@ import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, ArrowRight, Printer } from 'lucide-react';
 import api, { tokens } from '../../lib/api';
 import { useT } from '../../lib/i18n';
-import { Button, FullScreenLoader, NumberBadge } from '../../components/ui';
+import { Button, NumberBadge } from '../../components/ui';
+import { CardsSkeleton } from '../../components/Skeleton';
 import { useAdminT } from './strings';
 
 /** Printable table cards: one per sufgania, with its number and a QR code to the voting site. */
@@ -22,7 +23,7 @@ export default function Cards() {
   }, []);
 
   if (!tokens.admin) return <Navigate to="/admin" replace />;
-  if (!entries) return <FullScreenLoader />;
+  if (!entries) return <CardsSkeleton />;
   const Back = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   return (

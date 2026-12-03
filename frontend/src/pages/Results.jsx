@@ -5,9 +5,10 @@ import { celebrate } from '../lib/confetti';
 import { useT } from '../lib/i18n';
 import { useApp } from '../context/AppContext';
 import {
-  CATEGORIES, Card, CategoryBadge, EntryPhoto, ErrorState, FullScreenLoader, LangToggle, LinkButton, Logo,
+  CATEGORIES, Card, CategoryBadge, EntryPhoto, ErrorState, LangToggle, LinkButton, Logo,
   Page, TopBar, cx,
 } from '../components/ui';
+import { ResultsSkeleton } from '../components/Skeleton';
 
 const fmt = (n) => (Math.round(n * 10) / 10).toFixed(1);
 
@@ -46,7 +47,7 @@ export default function Results() {
 
   const header = <TopBar start={<Logo size={40} />} title={t('resultsTitle')} end={<LangToggle />} />;
 
-  if (!data && !error) return <FullScreenLoader />;
+  if (!data && !error) return <ResultsSkeleton />;
   if (!data) {
     return (
       <Page>

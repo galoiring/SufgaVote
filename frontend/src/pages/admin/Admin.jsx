@@ -11,9 +11,10 @@ import { errorMessage, useT } from '../../lib/i18n';
 import { timeAgo } from '../../lib/format';
 import { useApp } from '../../context/AppContext';
 import {
-  Button, CATEGORIES, Card, EntryPhoto, Field, FullScreenLoader, LangToggle, Logo, NumberBadge, Page,
+  Button, CATEGORIES, Card, EntryPhoto, Field, LangToggle, Logo, NumberBadge, Page,
   PhotoPicker, Sheet, TextArea, TextInput, TopBar, cx,
 } from '../../components/ui';
+import { AdminPanelsSkeleton, AdminSkeleton } from '../../components/Skeleton';
 import { loginUrlFor } from '../../lib/entryLink';
 import { useAdminT } from './strings';
 import Live from './Live';
@@ -113,7 +114,7 @@ function Dashboard({ onSignOut }) {
   const data = useAdminData(onSignOut);
   const [tab, setTab] = useState('overview');
 
-  if (!data.settings || !data.entries) return <FullScreenLoader />;
+  if (!data.settings || !data.entries) return <AdminSkeleton />;
 
   const tabs = [
     { id: 'overview', label: at('tabOverview'), Icon: Activity },
@@ -460,7 +461,7 @@ function ResultsTab({ results }) {
     api.admin.comments().then((r) => setComments(r.data)).catch(() => setComments([]));
   }, []);
 
-  if (!results) return <FullScreenLoader />;
+  if (!results) return <AdminPanelsSkeleton />;
   return (
     <div className="grid gap-4 md:grid-cols-[3fr_2fr]">
       <Card className="p-0 overflow-hidden">
