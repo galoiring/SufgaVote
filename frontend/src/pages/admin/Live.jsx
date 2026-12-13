@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Camera, Check, Circle, Flame, Heart, MessageSquare, Monitor, Pencil, Printer, Settings2, Trash2, UserPlus, Vote,
+  ArrowRight, Camera, Check, Circle, Flame, Heart, MessageSquare, Monitor, Pencil, Printer, Settings2, Trash2, UserPlus, Vote,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../lib/api';
@@ -167,6 +167,27 @@ function Prep({ entries, settings, maxParticipants }) {
   );
 }
 
+// The API stores trash talk as `trash-talked <target>: "<text>"`. Split it so the line can be laid
+// out as sender → target with each part isolated: mixed Hebrew/English text otherwise gets reordered.
+const TRASH_TALK_RE = /^trash-talked (.+?): "([\s\S]*)"(?: \(anonymously\))?$/;
+
+function FeedText({ activity }) {
+  const tt = activity.type === 'trash_talk' && TRASH_TALK_RE.exec(activity.details || '');
+  if (tt) {
+    return (
+      <>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <b><bdi>{activity.actor}</bdi></b>
+          <ArrowRight className="h-4 w-4 shrink-0 text-flame-600 rtl:-scale-x-100" aria-label="→" />
+          <b><bdi>{tt[1]}</bdi></b>
+        </span>
+        <span dir="auto" className="mt-0.5 block break-words text-choco-700">“{tt[2]}”</span>
+      </>
+    );
+  }
+  return <><b><bdi>{activity.actor}</bdi></b> <span dir="auto" className="break-words">{activity.details}</span></>;
+}
+
 function Feed({ activities }) {
   const at = useAdminT();
   const { locale } = useT();
@@ -184,7 +205,7 @@ function Feed({ activities }) {
             return (
               <li key={a._id} className={cx('flex items-start gap-3 rounded-xl px-2 py-1.5 text-sm transition-colors duration-1000', fresh.has(a._id) && 'bg-dough-100')}>
                 <span className={cx('grid h-8 w-8 shrink-0 place-items-center rounded-full', tone)}><Icon className="h-4 w-4" aria-hidden /></span>
-                <span className="min-w-0 flex-1"><b>{a.actor}</b> <span dir="auto" className="break-words">{a.details}</span></span>
+                <span className="min-w-0 flex-1"><FeedText activity={a} /></span>
                 <span className="shrink-0 text-xs text-choco-500 tabular-nums">{timeAgo(a.createdAt, locale)}</span>
               </li>
             );
