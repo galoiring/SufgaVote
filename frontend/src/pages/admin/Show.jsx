@@ -19,6 +19,7 @@ export default function Show() {
   const [results, setResults] = useState(null);
   const [awards, setAwards] = useState([]);
   const [revealStep, setRevealStep] = useState(-1);
+  const [signedOut, setSignedOut] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -26,7 +27,14 @@ export default function Show() {
       setSettings(s.data);
       setResults(r.data);
       setAwards(a.data);
-    } catch { /* keep last state */ }
+    } catch (err) {
+      // An expired admin sign-in would otherwise leave the TV on the skeleton forever
+      if (err?.status === 401 || err?.status === 403) {
+        tokens.admin = null;
+        setSignedOut(true);
+      }
+      /* other errors: keep last state */
+    }
   }, []);
 
   useEffect(() => {
@@ -57,7 +65,7 @@ export default function Show() {
     else if (step?.type === 'category' || step?.type === 'award') celebrate(900);
   }, [revealStep, steps]);
 
-  if (!tokens.admin) return <Navigate to="/admin" replace />;
+  if (signedOut || !tokens.admin) return <Navigate to="/admin" replace />;
   if (!settings || !results) return <ShowSkeleton />;
 
   const siteUrl = window.location.origin;
@@ -232,7 +240,7 @@ function Reveal({ step, index, total }) {
               <Photo r={w} className="h-[34vh] w-[34vh] rounded-[4vh]" />
               <Big className="text-[6vh] mt-[2vh]" >{w.name}</Big>
               <p className="text-[3.4vh] font-bold text-dough-300 mt-1">{w.couple?.coupleName}</p>
-              <p className="text-[2.4vh] font-semibold text-cream-300/70 mt-1">{t('awardsVotes', { n: w.votes })}</p>
+              <p className="text-[2.4vh] font-semibold text-cream-300/70 mt-1">{w.votes === 1 ? t('awardsVote') : t('awardsVotes', { n: w.votes })}</p>
             </div>
           ))}
         </div>

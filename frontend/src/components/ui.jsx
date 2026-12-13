@@ -364,8 +364,9 @@ export function NumberBadge({ n, size = 'md', className }) {
     screen: 'text-[2vw] px-[1vw] py-[.3vw]',
   };
   return (
-    <bdi dir="ltr" className={cx('inline-flex items-center justify-center shrink-0 rounded-full border-2 border-cream-50 bg-choco-900 text-cream-50 font-black leading-none tabular-nums [print-color-adjust:exact]', sizes[size], className)}>
-      {formatEntryNumber(n)}
-    </bdi>
+    // Only the number is LTR: the badge itself follows the page direction so start/end positioning works in Hebrew
+    <span className={cx('inline-flex items-center justify-center shrink-0 rounded-full border-2 border-cream-50 bg-choco-900 text-cream-50 font-black leading-none tabular-nums [print-color-adjust:exact]', sizes[size], className)}>
+      <bdi dir="ltr">{formatEntryNumber(n)}</bdi>
+    </span>
   );
 }

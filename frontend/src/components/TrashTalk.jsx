@@ -111,6 +111,20 @@ export default function TrashTalk() {
           </div>
           {inbox}
 
+          {data.sent?.length > 0 && (
+            <>
+              <h3 className="mt-4 text-sm font-black uppercase tracking-wider">{t('trashSentList')}</h3>
+              <ul className="mt-2 flex max-h-40 flex-col gap-2 overflow-y-auto">
+                {data.sent.map((r) => (
+                  <li key={r.id} className="gta-chip rounded-xl px-3 py-2 opacity-90">
+                    <p dir="auto" className="font-bold leading-snug">{r.text}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-dough-300">{t('trashSentTo', { name: r.to || '?' })} · {timeAgo(r.createdAt, locale)}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
           <button type="button" className="gta-btn mt-5 inline-flex min-h-14 w-full items-center justify-center gap-2 px-4 text-lg"
             onClick={() => setOpen(true)} disabled={!data.rivals.length || !data.remaining}>
             <Send className="h-5 w-5 rtl:-scale-x-100" /> {t('trashSend')}

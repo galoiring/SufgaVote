@@ -48,7 +48,7 @@ const photo = await fetch(API.replace('/api', '') + couples[0].user.entry.photoU
 assert.equal(photo.status, 200);
 assert.equal(photo.headers.get('content-type'), 'image/png');
 
-// Trash talk: send, receive (anonymous), no self-roasts, hourly limit
+// Trash talk: send, receive (sender shown), sender sees what they sent, no self-roasts
 {
   const [a, b] = couples;
   const tt = await call('GET', '/trash-talk', { token: a.token });
@@ -59,7 +59,10 @@ assert.equal(photo.headers.get('content-type'), 'image/png');
   assert.equal((await call('POST', '/trash-talk', { token: a.token, body: { toCoupleId: bId, text: '' } })).status, 400);
   const inbox = await call('GET', '/trash-talk', { token: b.token });
   assert.equal(inbox.json.data.received[0].text, 'Your jam is basically ketchup');
-  assert.equal(inbox.json.data.received[0].from, null);
+  assert.equal(inbox.json.data.received[0].from, a.user.coupleName);
+  const outbox = await call('GET', '/trash-talk', { token: a.token });
+  assert.equal(outbox.json.data.sent[0].text, 'Your jam is basically ketchup');
+  assert.equal(outbox.json.data.sent[0].to, b.user.coupleName);
   assert.equal((await call('GET', '/admin/trash-talk', { token: A })).json.data[0].from, a.user.coupleName);
 }
 

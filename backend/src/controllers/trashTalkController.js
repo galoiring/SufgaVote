@@ -8,10 +8,11 @@ const HOURLY_LIMIT = 5;
 
 /** Couples that can be roasted, and the roasts this couple received. */
 export const getTrashTalk = asyncHandler(async (req, res) => {
-  const [settings, couples, received, sentLastHour] = await Promise.all([
+  const [settings, couples, received, sent, sentLastHour] = await Promise.all([
     Settings.getInstance(),
     Couple.find({ season: config.season, _id: { $ne: req.couple._id } }).populate('sufgania').sort({ coupleName: 1 }),
     TrashTalk.find({ season: config.season, toCoupleId: req.couple._id }).sort({ createdAt: -1 }).limit(50).populate('fromCoupleId', 'coupleName'),
+    TrashTalk.find({ season: config.season, fromCoupleId: req.couple._id }).sort({ createdAt: -1 }).limit(50).populate('toCoupleId', 'coupleName'),
     TrashTalk.countDocuments({ fromCoupleId: req.couple._id, createdAt: { $gt: new Date(Date.now() - 3600_000) } }),
   ]);
   res.json({
@@ -27,6 +28,12 @@ export const getTrashTalk = asyncHandler(async (req, res) => {
         id: r.id,
         text: r.text,
         from: r.fromCoupleId?.coupleName || null,
+        createdAt: r.createdAt,
+      })),
+      sent: sent.map((r) => ({
+        id: r.id,
+        text: r.text,
+        to: r.toCoupleId?.coupleName || null,
         createdAt: r.createdAt,
       })),
     },

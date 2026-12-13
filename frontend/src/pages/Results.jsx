@@ -104,7 +104,7 @@ export default function Results() {
                 <p className="mt-1 font-semibold" dir="auto">
                   {a.winners.map((w) => `${w.name}${w.couple ? ` · ${w.couple.coupleName}` : ''}`).join(' / ')}
                 </p>
-                <p className="text-xs text-choco-500">{t('awardsVotes', { n: a.winners[0].votes })}</p>
+                <p className="text-xs text-choco-500">{a.winners[0].votes === 1 ? t('awardsVote') : t('awardsVotes', { n: a.winners[0].votes })}</p>
               </li>
             ))}
           </ul>

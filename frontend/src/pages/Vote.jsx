@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors,
@@ -266,7 +266,21 @@ function CategoryStep({ category, entries, entriesById, ranking, previous, onCha
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  // Each tap adds a row above the pool and pushes it down. Scroll by the same amount
+  // so the next card to tap stays under the thumb (Safari has no scroll anchoring).
+  const poolRef = useRef(null);
+  const poolTopBefore = useRef(null);
+  useLayoutEffect(() => {
+    if (poolTopBefore.current == null) return;
+    const before = poolTopBefore.current;
+    poolTopBefore.current = null;
+    if (!poolRef.current) return;
+    const delta = poolRef.current.getBoundingClientRect().top - before;
+    if (delta > 0) window.scrollBy({ top: delta, behavior: 'instant' });
+  }, [ranking.length]);
+
   const add = (id) => {
+    poolTopBefore.current = poolRef.current?.getBoundingClientRect().top ?? null;
     onChange([...ranking, id]);
     if (ranking.length + 1 === total && navigator.vibrate) navigator.vibrate(20);
   };
@@ -317,8 +331,8 @@ function CategoryStep({ category, entries, entriesById, ranking, previous, onCha
 
       {/* Unranked pool */}
       {!done && (
-        <div className="mt-5">
-          <div className="sticker bg-dough-100 px-4 py-3 mb-3 font-bold text-center">
+        <div className="mt-5" ref={poolRef}>
+          <div className={cx('sticker px-4 py-3 mb-3 font-bold text-center', CATEGORY_STYLE[category].soft)}>
             👆 {ranking.length === 0 ? t('tapToRank') : `${t('leftToRank')}: ${pool.length}`}
           </div>
           {canCopy && (
@@ -337,11 +351,11 @@ function CategoryStep({ category, entries, entriesById, ranking, previous, onCha
                   <div className="relative aspect-square">
                     <EntryPhoto url={entry.photoUrl} className="absolute inset-0 !border-0 !rounded-none" />
                     <NumberBadge n={entry.entryNumber} className="absolute top-2 start-2 border-2 border-cream-50" />
-                    <span className="absolute bottom-2 end-2 h-9 px-3 rounded-full bg-flame-500 text-cream-50 border-2 border-choco-900 font-black text-sm grid place-items-center">
+                    <span className={cx('absolute bottom-2 end-2 h-9 px-3 rounded-full text-cream-50 border-2 border-choco-900 font-black text-sm grid place-items-center', CATEGORY_STYLE[category].bg)}>
                       {t('rankLabel', { n: ranking.length + 1 })}
                     </span>
                   </div>
-                  <div className="px-3 py-2.5 border-t-2 border-choco-900 font-bold leading-tight line-clamp-2 min-h-[3.25rem]">{entry.name}</div>
+                  <div className={cx('px-3 py-2.5 border-t-2 border-choco-900 font-bold leading-tight line-clamp-2 min-h-[3.25rem]', CATEGORY_STYLE[category].soft)}>{entry.name}</div>
                 </button>
                 {(entry.description || entry.photoUrl) && (
                   <button
@@ -508,7 +522,7 @@ function BottomBar({ step, canNext, progress, onBack, onNext, submitting, resubm
             ? (submitting ? t('submitting') : resubmit ? t('updateBallot') : t('submitBallot'))
             : canNext
               ? <>{t('next')} <Next className="h-5 w-5" /></>
-              : <span className="flex items-center gap-2">{t('rankThemAll')} <span className="tabular-nums opacity-80" dir="ltr">{progress}</span></span>}
+              : <span className="flex items-center gap-2 whitespace-nowrap">{t('rankThemAll')} <span className="tabular-nums opacity-80" dir="ltr">{progress}</span></span>}
         </Button>
       </div>
     </div>

@@ -122,8 +122,6 @@
   /* Couple home: current timeline step and competition donuts */
   .tl-pulse { animation: tl-pulse 2s ease-in-out infinite; }
   @keyframes tl-pulse { 0%,100% { box-shadow: 0 2px 0 #2b1a14, 0 0 0 0 rgba(255, 122, 26, .5); } 50% { box-shadow: 0 2px 0 #2b1a14, 0 0 0 7px rgba(255, 122, 26, 0); } }
-  .comp-pop { animation: comp-pop .35s cubic-bezier(.34,1.56,.64,1) both; }
-  @keyframes comp-pop { from { transform: scale(0); } to { transform: scale(1); } }
   /* "Mission passed" splash */
   .mp-overlay {
     background:

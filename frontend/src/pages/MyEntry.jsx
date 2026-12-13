@@ -16,7 +16,6 @@ import EntryPass from '../components/EntryPass';
 import TrashTalk from '../components/TrashTalk';
 import Awards from '../components/Awards';
 import PhaseTimeline from '../components/PhaseTimeline';
-import Competition from '../components/Competition';
 
 export default function MyEntry() {
   const { t } = useT();
@@ -136,11 +135,7 @@ export default function MyEntry() {
     </div>
   );
 
-  const competition = phase !== 'results' && (
-    <Competition count={status?.registration?.count} max={status?.registration?.maxParticipants} phase={phase} />
-  );
-
-  // Fixed order: countdown, trash talk, entry details, competitors, awards, entry link
+  // Fixed order: countdown, trash talk, entry details, awards, entry link
   const countdown = phase !== 'results' && status?.event?.date && (
     <Card key="countdown" className="bg-flame-100">
       <p className="text-center font-extrabold mb-3">{t('contestDay')} 🕎</p>
@@ -160,7 +155,6 @@ export default function MyEntry() {
     countdown && banner,
     <TrashTalk key="tt" />,
     entryCard,
-    competition,
     <Awards key="awards" />,
   ];
 
