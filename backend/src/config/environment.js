@@ -37,6 +37,13 @@ export const config = {
   // The current contest season. Data from earlier seasons is kept but hidden.
   season: process.env.CONTEST_SEASON || '2026',
 
+  // Defaults for a brand-new contest; the organizer can change them in Admin -> Settings.
+  event: {
+    title: process.env.EVENT_TITLE || 'תחרות הסופגניות 2026',
+    date: process.env.EVENT_DATE || '2026-12-13T19:00:00+02:00',
+    location: process.env.EVENT_LOCATION || 'השר שפירא 19, בת ים',
+  },
+
   upload: {
     maxFileSize: parseInt(process.env.MAX_FILE_SIZE, 10) || 6 * 1024 * 1024, // 6MB
   },

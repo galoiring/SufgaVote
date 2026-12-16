@@ -48,3 +48,6 @@ coverage/
 
 # Cloud Run secrets
 backend/cloudrun.env.yaml
+
+backend/cloudrun.env.*.yaml
+!backend/cloudrun.env.*.example.yaml
